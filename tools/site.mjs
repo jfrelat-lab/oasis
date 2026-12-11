@@ -36,7 +36,8 @@ for (const f of tracked(ROOT).filter((f) => /^[^/]+\.html$/.test(f) || f.startsW
 copyFileSync(join(ROOT, 'oasis.html'), join(OUT, 'index.html'));
 
 // 4. The `prism` layers of the hub's images, built and published under their keys (src/prism/layer.js).
-const { prismBuild } = await import('./oasis.mjs'), { prismKey } = await import('../src/prism/layer.js'), { MAX } = await import(join(MIRAGE, 'tools', 'site.mjs'));
+process.env.OASIS_IMAGES ||= HUB;                                          // MIRAGE's tools/oasis.mjs reads the hub
+const { prismBuild } = await import(join(MIRAGE, 'tools', 'oasis.mjs')), { prismKey } = await import(join(MIRAGE, 'src', 'prism', 'layer.js')), { MAX } = await import(join(MIRAGE, 'tools', 'site.mjs'));
 for (const img of tracked(HUB).filter((f) => /^oasis\/images\/.+\.json$/.test(f))) {
   for (const l of JSON.parse(readFileSync(join(HUB, img), 'utf8')).layers || []) {
     if (!l.prism) continue;
