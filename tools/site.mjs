@@ -22,7 +22,7 @@ if (!existsSync(join(MIRAGE, 'tools', 'site.mjs'))) die('vendor/mirage is empty 
 if (!existsSync(join(HUB, 'oasis', 'images'))) die(`no hub at ${HUB} -- clone jfrelat-lab/oasis-images beside this checkout, or set OASIS_IMAGES`);
 
 // 1. MIRAGE's export, into site/ (its --out is relative to its root).
-const r = spawnSync(process.execPath, ['tools/site.mjs', `--out=${relative(MIRAGE, OUT)}`, `--origin=${origin}`], { cwd: MIRAGE, stdio: 'inherit' });
+const r = spawnSync(process.execPath, ['tools/site.mjs', `--out=${relative(MIRAGE, OUT)}`, `--origin=${origin}`], { cwd: MIRAGE, stdio: 'inherit', env: { ...process.env, OASIS_IMAGES: HUB } });
 if (r.status !== 0) die('MIRAGE\'s export failed');
 
 // 2. The hub's oasis/, in place of MIRAGE's copy.
