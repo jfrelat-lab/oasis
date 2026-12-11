@@ -1,0 +1,25 @@
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  repository_dispatch:
+    types: [hub]            # the hub's own CI asks for a run when an image changes
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive   # vendor/mirage, and PRISM inside it
+      - uses: actions/checkout@v4
+        with:
+          repository: jfrelat-lab/oasis-images
+          path: hub
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: node tools/test.mjs
+        env:
+          OASIS_IMAGES: ${{ github.workspace }}/hub
