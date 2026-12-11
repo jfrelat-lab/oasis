@@ -5,7 +5,6 @@ What OASIS is to become, in the order it is planned. What is done is in the git 
 | Item | Size |
 |---|---|
 | **DOOM, the first twin**: linuxdoom-1.10 built by gcc 2.7.2 in MIRAGE (`binary`) and compiled by PRISM's targets/doom.json from the same doomsrc.zip (`source`, a `prism` layer with `src`), side by side. | S |
-| **bzip2 and xz archives in `tar` layers**: releases published only as .tar.bz2 or .tar.xz (Freeciv's 75 MB .tar.bz2 against its 92 MB .zip). | S |
 | **OASIS Live: languages and projects**. One workshop for every language: a project (written, or loaded from a folder or a zip) is built and run on a host the visitor chooses. A *language* is a profile: its examples and project template, and for each host it can run on, the base image, the build step and the command. A *project* is an OASIS image: the host's image, a layer of its files, its build -- saved in the browser, shared by an address, exported as a manifest, run with `oasis run`. | L |
 | -- JavaScript / Node.js: `node` and npm on Linux (today's OASIS Live); TypeScript through `tsc`. | -- |
 | -- Python: CPython 3.15 for WASI on Linux; Docker Hub's i386 image. WASI: any WASI `.wasm`. | -- |
