@@ -23,6 +23,7 @@
 <style>
   :root { --bg: #0a0e12; --panel: #0f1620; --panel-2: #141d28; --edge: #1f2c38; --ink: #c6d4de; --dim: #6f8494; --accent: #00d0a0; --warn: #e3b341; }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
   header { display: flex; gap: 10px; align-items: center; padding: 9px 14px; background: var(--panel); border-bottom: 1px solid var(--edge); position: sticky; top: 0; z-index: 2; }
   .logo { font-weight: 700; letter-spacing: .14em; color: var(--accent); text-decoration: none; }
@@ -46,7 +47,7 @@
   .chip { background: none; border: 1px solid var(--edge); color: var(--ink); border-radius: 99px; padding: 4px 13px; cursor: pointer; font: inherit; font-size: 13px; }
   .chip[aria-pressed="true"] { background: var(--accent); color: #04130e; border-color: var(--accent); font-weight: 700; }
   .count { color: var(--dim); font-size: 13px; margin-left: auto; }
-  #list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; margin: 0 0 36px; }
+  #shelves { margin: 0 0 36px; }
   .image { background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
   .image > img, .image > .noimg { width: 100%; aspect-ratio: 8 / 5; object-fit: cover; image-rendering: pixelated; background: #000; display: block; border-bottom: 1px solid var(--edge); }
   .image > .noimg { display: grid; place-items: center; color: var(--dim); font-size: 12px; }
@@ -56,6 +57,24 @@
   .tags { display: flex; gap: 5px; flex-wrap: wrap; margin: 0 0 12px; }
   .tag { font: 11px ui-monospace, Menlo, monospace; border: 1px solid var(--edge); border-radius: 4px; padding: 1px 6px; color: #8fd3ff; }
   .more { margin-top: 10px; }
+  .flow { font: 13px ui-monospace, Menlo, monospace; background: #05080b; border: 1px solid var(--edge); border-radius: 7px; padding: 9px 12px; color: #cfe3d8; white-space: pre-wrap; margin: 0 0 6px; }
+  .flow b { color: var(--accent); font-weight: 400; }
+  .worlds { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 0 0 18px; }
+  .world { text-align: left; background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 12px 14px; color: var(--ink); cursor: pointer; font: inherit; }
+  .world:hover { border-color: #1d6a55; } .world b { color: var(--accent); display: block; margin-bottom: 4px; } .world span { color: var(--dim); font-size: 13px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 0 0 28px; border-top: 1px solid var(--edge); border-bottom: 1px solid var(--edge); padding: 14px 0; }
+  .stat b { display: block; font-size: 26px; color: #e6f0f6; font-weight: 700; } .stat span { color: var(--dim); font-size: 13px; }
+  .tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 0 0 8px; position: sticky; top: 49px; z-index: 1; background: var(--bg); padding: 8px 0; }
+  .tools input { flex: 1 1 240px; min-width: 0; background: #05080b; color: var(--ink); border: 1px solid var(--edge); border-radius: 99px; padding: 6px 14px; font: inherit; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .shelf h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .14em; color: var(--dim); margin: 22px 0 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
+  .card-title { aspect-ratio: 8 / 5; display: grid; place-content: center; text-align: center; gap: 6px; padding: 14px; background: linear-gradient(160deg, #0d1a22, #05080b); border-bottom: 1px solid var(--edge); font-family: ui-monospace, Menlo, monospace; }
+  .card-title b { font-size: 22px; color: #e6f0f6; } .card-title span { color: var(--dim); font-size: 12px; }
+  .snd { font-size: 11px; border: 1px solid #1d6a55; color: var(--accent); border-radius: 99px; padding: 0 7px; margin-left: 4px; white-space: nowrap; }
+  .engines { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .engine { display: block; background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 14px; text-decoration: none; color: var(--ink); }
+  .engine:hover { border-color: #1d6a55; } .engine b { color: var(--accent); display: block; font-size: 17px; margin-bottom: 4px; } .engine span { color: var(--dim); font-size: 14px; }
   h2.sec { font-size: 20px; color: #e6f0f6; margin: 30px 0 10px; }
   .name { color: var(--dim); font-size: 12px; }
   .title { font-size: 17px; font-weight: 700; color: #e6f0f6; margin: 2px 0 2px; line-height: 1.3; }
@@ -112,25 +131,30 @@
 <main>
   <div class="hero">
     <div>
-      <h1>The software of the period PC, as recipes, run in the browser.</h1>
-      <p class="lede">An OASIS image is a recipe, not an archive: the world a program needs (DOS, Linux user
-        space or Win32, all answered in JavaScript), the machine, and layers fetched from where their authors
-        published them: Debian's archive, idgames, Docker Hub, MIRAGE's examples. Nothing is copied in; each
-        layer says where it comes from.</p>
-      <p class="lede">The x86 code runs on <a href="https://mirage-x86.pages.dev/">MIRAGE</a>, a PC in plain JavaScript; C sources are compiled in the page by <a href="https://prism-compiler.pages.dev/">PRISM</a>.</p>
-      <div class="cta"><a class="btn" href="#images">Browse the images</a><a class="btn ghost" href="#docker">Run a Docker Hub image</a><a class="btn ghost" href="oasis-live.html">Write Node.js in Live</a></div>
+      <h1>The software of the period PC, as recipes, run in your browser.</h1>
+      <p class="lede">An OASIS image stores no program. It is a recipe: the world the program needs (DOS, Linux or
+        Win32, answered in JavaScript), the machine, and layers fetched from where their authors published them —
+        Debian's archive, idgames, Docker Hub, the demoscene's archives. The program runs as it was published.</p>
+      <pre class="flow">manifest → layers from their publishers → <b>MIRAGE</b> (x86) · <b>PRISM</b> (C) → this tab</pre>
+      <div class="cta"><a class="btn" id="heroGo" href="#images">▶ Run the one shown</a><a class="btn ghost" href="#images">Browse the images</a><a class="btn ghost" href="#docker">From Docker Hub</a></div>
     </div>
     <figure id="heroFig" hidden><a id="heroRun"><img id="heroImg" alt=""></a><figcaption id="heroCap"></figcaption></figure>
   </div>
-  <div class="filters" id="images" role="group" aria-label="World"><button class="chip" type="button" data-world="" aria-pressed="true">All</button><button class="chip" type="button" data-world="dos" aria-pressed="false">DOS</button><button class="chip" type="button" data-world="linux" aria-pressed="false">Linux</button><button class="chip" type="button" data-world="win32" aria-pressed="false">Win32</button><span class="count" id="count"></span></div>
-  <div id="list">loading…</div>
-  <h2 class="sec">On a computer</h2>
-  <pre class="cmd"><b>node tools/oasis.mjs serve --open</b>          every image, in the Machines page, at home
-<b>node tools/oasis.mjs run</b> linux/mirage         one image, in a window of its own
-<b>node tools/oasis.mjs run</b> linux/debian-bookworm -c 'ls /'      in the terminal
-<b>node tools/oasis.mjs pull</b> linux/doom-1994       fetch its layers into ~/.cache/oasis</pre>
+  <div class="worlds" id="worlds"></div>
+  <div class="stats" id="stats"></div>
+  <div class="tools" id="images">
+    <input id="q" type="search" placeholder="Search: doom, intro, python, OpenGL…" aria-label="Search the images" autocomplete="off" spellcheck="false">
+    <div class="chips" role="group" aria-label="World"><button class="chip" type="button" data-world="" aria-pressed="true">All</button><button class="chip" type="button" data-world="dos" aria-pressed="false">DOS</button><button class="chip" type="button" data-world="linux" aria-pressed="false">Linux</button><button class="chip" type="button" data-world="win32" aria-pressed="false">Win32</button><button class="chip" type="button" id="soundOnly" aria-pressed="false">🔊 with sound</button></div>
+    <span class="count" id="count"></span>
+  </div>
+  <section class="kept" id="kept" hidden>
+    <h2>Your files in this browser</h2>
+    <p>What a Linux image's programs wrote in its home directory ($HOME), kept here between visits and laid over the image when it starts again. Nothing leaves this browser.</p>
+    <ul id="keptList"></ul>
+  </section>
+  <div id="shelves">loading…</div>
   <section class="hub" id="docker">
-    <h2>From Docker Hub</h2>
+    <h2>Any official image of Docker Hub</h2>
     <p>An official image of Docker Hub's, run here with no Docker: <code>alpine</code> is its amd64 build, run on
       MIRAGE's x86-64 CPU, <code>i386/alpine</code> its i386 one. Its manifest and layers come through this site's
       relay (anonymous, Docker Hub's official images only, up to 64 MiB of layers), its layers are laid over one
@@ -144,11 +168,17 @@
       On a computer: <code>node tools/oasis.mjs import docker://alpine</code>.</p>
     <div id="hubOut"></div>
   </section>
-  <section class="kept" id="kept" hidden>
-    <h2>Your files in this browser</h2>
-    <p>What a Linux image's programs wrote in its home directory ($HOME), kept here between visits and laid over the image when it starts again. Nothing leaves this browser.</p>
-    <ul id="keptList"></ul>
-  </section>
+  <h2 class="sec">On a computer</h2>
+  <p class="lede">The same images, from a terminal: <a href="https://github.com/jfrelat-lab/oasis">jfrelat-lab/oasis</a> beside <a href="https://github.com/jfrelat-lab/oasis-images">jfrelat-lab/oasis-images</a>, Node 26, nothing else.</p>
+  <pre class="cmd"><b>node tools/oasis.mjs serve --open</b>          every image, in the Machines page, at home
+<b>node tools/oasis.mjs run</b> linux/mirage         one image, in a window of its own
+<b>node tools/oasis.mjs run</b> linux/debian-bookworm -c 'ls /'      in the terminal
+<b>node tools/oasis.mjs pull</b> linux/doom-1994       fetch its layers into ~/.cache/oasis</pre>
+  <h2 class="sec">The engines</h2>
+  <div class="engines">
+    <a class="engine" href="https://mirage-x86.pages.dev/"><b>MIRAGE</b><span>An x86 PC in plain JavaScript: DOS, Linux system calls and Win32 answered in JavaScript, the code recompiled for the browser's JIT. Runs every binary layer.</span></a>
+    <a class="engine" href="https://prism-compiler.pages.dev/"><b>PRISM</b><span>A C and C++ compiler that runs in the page. Builds an image's <code>prism</code> layers from their source, in the page or ahead of time.</span></a>
+  </div>
 </main>
 <dialog id="licdlg" aria-labelledby="licdlg-title">
   <h2 id="licdlg-title"></h2>
@@ -191,7 +221,7 @@ const runLink = (m) => {
   if (m.world === 'linux' || m.world === 'win32') return { href: `machines.html?m=${m.world}&run=${encodeURIComponent(m.name)}`, note: '' };
   return null;
 };
-const list = document.getElementById('list');
+const list = document.getElementById('shelves');
 const size = (n) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1048576).toFixed(1)} MB`);
 const { keptHomes, forgetHome } = await import('./src/oasis-web.js'), { homeName } = await import('./src/oasis-home.js');
 let kept = new Map();
@@ -249,8 +279,18 @@ if (wantDocker) { hubRef.value = wantDocker; lookUp(wantDocker); }
 try {
   const index = await (await fetch('oasis/index.json')).json();
   const images = await Promise.all(index.map(async (x) => ({ ...(await (await fetch(`oasis/images/${x.name}.json`)).json()), name: x.name })));
-  const recipes = new Map();
-  list.innerHTML = images.map((m) => {
+  // THE SHELVES, as MIRAGE's home has them: what an image is, from its tags and its layers.
+  const tagsOf = (m) => (m.tags || []).map(String);
+  const shelfOf = (m) => {
+    const t = tagsOf(m).map((x) => x.toLowerCase());
+    if (t.some((x) => /intro|demo/.test(x))) return 'Demoscene intros';
+    if (t.includes('game') || /doom|quake|heretic|tyrian|jazz|abuse|freeciv|c-dogs/i.test(m.name)) return 'Games';
+    if (m.name.startsWith('docker/') || withComponents(m.layers).some((l) => l.docker || l.oasis) || t.some((x) => /node|npm|python|busybox|debian|bash|registry/.test(x))) return 'Systems and languages';
+    return 'Applications';
+  };
+  const SHELVES = ['Games', 'Demoscene intros', 'Applications', 'Systems and languages'];
+  const recipes = new Map(), cards = new Map();
+  for (const m of images) {
     const run = runLink(m), e = m.entry || {};
     const rows = (m.layers || []).map((l) => { const [k, from, to] = layer(l); return `<tr><td class="k">${k}</td><td>${from}</td><td class="to">${esc(to)}</td></tr>`; }).join('');
     const kinds = [...new Set(withComponents(m.layers).map((l) => layer(l)[0]))];
@@ -259,28 +299,34 @@ try {
         <p class="entry">machine: <code>${esc((m.machine && m.machine.cpu) || '')} · ${esc((m.machine && m.machine.mem) || 16)} MB</code> · output <code>${esc(m.output)}</code></p>
         <p class="entry">run it: <code>node tools/oasis.mjs run ${esc(m.name)}</code></p>
         <details><summary>manifest — <a href="${esc(REPO + 'oasis/images/' + m.name + '.json')}">${esc('oasis/images/' + m.name + '.json')}</a></summary><pre>${esc(JSON.stringify(Object.fromEntries(Object.entries(m).filter(([k]) => k !== 'name')), null, 2))}</pre></details>`);
-    return `<section class="image" id="${esc(m.name)}" data-world="${esc(m.world)}">
-      ${m.thumb ? `<img src="${esc(m.thumb)}" alt="" loading="lazy">` : '<span class="noimg">no picture</span>'}
+    const short = String(m.title).split(/ — |, | \(/)[0];
+    const tags = (tagsOf(m).length ? tagsOf(m) : kinds).slice(0, 5);
+    cards.set(m.name, `<section class="image" id="${esc(m.name)}" data-world="${esc(m.world)}" data-sound="${m.sound ? 1 : ''}" data-text="${esc([m.name, m.title, m.author, m.year, m.world, ...tagsOf(m), ...kinds].join(' ').toLowerCase())}">
+      ${m.thumb ? `<img src="${esc(m.thumb)}" alt="" loading="lazy">` : `<div class="card-title"><b>${esc(short)}</b><span>${esc([m.author, m.year].filter(Boolean).join(', '))}</span></div>`}
       <div class="body">
         <div class="title">${esc(m.title)}</div>
-        <p class="by">${[m.author, m.year, m.world].filter(Boolean).map(esc).join(' · ')}${kept.has(homeName(m)) ? ` · <span class="badge home" data-home="${esc(homeName(m))}" title="files its programs wrote in its home directory, kept in this browser">your files · ${size(kept.get(homeName(m)))}</span>` : ''}</p>
+        <p class="by">${[m.author, m.year, m.world].filter(Boolean).map(esc).join(' · ')}${m.sound ? '<span class="snd">🔊 sound</span>' : ''}${kept.has(homeName(m)) ? ` <span class="badge home" data-home="${esc(homeName(m))}" title="files its programs wrote in its home directory, kept in this browser">your files · ${size(kept.get(homeName(m)))}</span>` : ''}</p>
         ${m.notes ? `<p class="notes">${esc(m.notes)}</p>` : '<p class="notes"></p>'}
-        <div class="tags">${kinds.map((k) => `<span class="tag">${esc(k)}</span>`).join('')}</div>
+        <div class="tags">${tags.map((k) => `<span class="tag">${esc(k)}</span>`).join('')}</div>
         <div class="actions">
           ${run ? `<a class="btn" href="${run.href}">Run</a>` : ''}
           <button class="btn ghost" type="button" data-recipe="${esc(m.name)}">Recipe</button>
           <button class="btn ghost${m.caution ? ' warn' : ''}" type="button" data-lic="${esc(m.name)}">${m.caution ? '⚠️ ' : ''}source &amp; licence</button>
         </div>
-        ${run && run.note ? `<p class="needs more">${run.note}</p>` : ''}
       </div>
-    </section>`;
-  }).join('');
+    </section>`);
+  }
+  list.innerHTML = SHELVES.map((sh) => { const ms = images.filter((m) => shelfOf(m) === sh); return ms.length ? `<div class="shelf" data-shelf="${esc(sh)}"><h3>${esc(sh)} <span class="count-sh"></span></h3><div class="grid">${ms.map((m) => cards.get(m.name)).join('')}</div></div>` : ''; }).join('');
   if (location.hash) { const h = decodeURIComponent(location.hash.slice(1)); document.getElementById(RENAMED[h] || h)?.scrollIntoView(); }   // an image renamed: an old link still finds it
-  /*
-   * SOURCE & LICENCE, one dialog for the page, as PRISM's shelf has it: a caution where the terms are
-   * not a free licence (Quake's shareware), the terms themselves, and where every layer comes from —
-   * the image is built from those publishers' files, unchanged. ?lic=<image> opens it (the home page's cards).
-   */
+  // THE WORLDS and THE FIGURES, from the manifests themselves.
+  const nWorld = (w) => images.filter((m) => m.world === w).length;
+  const WORLDS = [['dos', 'DOS', 'Games and demos on a DOS written in JavaScript, with its BIOS, XMS and DPMI.'], ['linux', 'Linux', 'Debian\'s packages, Docker Hub\'s images, BusyBox, X11 and SVGAlib: Linux system calls in JavaScript, no kernel.'], ['win32', 'Win32', 'The Win32 API in JavaScript: games and the demoscene\'s intros, their OpenGL and Direct3D on WebGL2.']];
+  document.getElementById('worlds').innerHTML = WORLDS.map(([w, n, d]) => `<button class="world" type="button" data-go="${w}"><b>${n} · ${nWorld(w)}</b><span>${d}</span></button>`).join('');
+  const hosts = new Set(images.flatMap((m) => withComponents(m.layers).map((l) => l.deb || l.tar || l.zip || l.gz || l.file || l.busybox || '').filter((u) => /^https?:/.test(u)).map((u) => new URL(u).hostname)));
+  if (images.some((m) => withComponents(m.layers).some((l) => l.docker))) hosts.add('hub.docker.com');
+  const layersN = images.reduce((n, m) => n + withComponents(m.layers).length, 0);
+  document.getElementById('stats').innerHTML = [[images.length, 'images, each a recipe of a few kilobytes'], [hosts.size, 'publishers their layers are fetched from'], [layersN, 'layers, none stored here'], [images.filter((m) => m.sound).length, 'with their sound']]
+    .map(([n, t]) => `<div class="stat"><b>${n}</b><span>${t}</span></div>`).join('');
   const byName = new Map(images.map((m) => [m.name, m]));
   const dlg = document.getElementById('licdlg');
   const openLic = (m) => {
@@ -304,17 +350,33 @@ try {
     const b = ev.target.closest('[data-lic]'); if (b) openLic(byName.get(b.dataset.lic));
     const r = ev.target.closest('[data-recipe]'); if (r) openRecipe(byName.get(r.dataset.recipe));
   });
-  // The worlds: one at a time, or all.
-  const chips = [...document.querySelectorAll('.chip')], count = document.getElementById('count');
-  const show = (w) => { let n = 0; for (const c of list.children) { const on = !w || c.dataset.world === w; c.hidden = !on; n += on; } count.textContent = `${n} image${n === 1 ? '' : 's'}`; chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.world === w))); };
-  chips.forEach((c) => c.addEventListener('click', () => show(c.dataset.world)));
-  show('');
-  // The picture beside the title: an image with a window and a picture, one of the first published.
-  const pick = images.find((m) => m.name === 'linux/doom-1994') || images.find((m) => m.thumb && runLink(m));
-  if (pick && pick.thumb) { heroImg.src = pick.thumb; heroRun.href = (runLink(pick) || {}).href || `#${pick.name}`; heroCap.textContent = `${pick.title}, ${pick.year || ''}: click to run it.`; heroFig.hidden = false; }
-  dlg.addEventListener('click', (ev) => { if (ev.target === dlg) dlg.close(); });
-  const lic = new URLSearchParams(location.search).get('lic'), want = RENAMED[lic] || lic;
-  if (want && byName.has(want)) { document.getElementById(want)?.scrollIntoView(); openLic(byName.get(want)); }
+  // THE FILTERS: a world, sound, and the words typed, all at once; an empty shelf hides.
+  const chips = [...document.querySelectorAll('.chip[data-world]')], snd = document.getElementById('soundOnly'), q = document.getElementById('q'), count = document.getElementById('count');
+  let world = '';
+  const show = () => {
+    const words = q.value.toLowerCase().split(/\s+/).filter(Boolean), sound = snd.getAttribute('aria-pressed') === 'true';
+    let n = 0;
+    for (const sh of list.querySelectorAll('.shelf')) {
+      let k = 0;
+      for (const c of sh.querySelectorAll('.image')) { const on = (!world || c.dataset.world === world) && (!sound || c.dataset.sound) && words.every((w) => c.dataset.text.includes(w)); c.hidden = !on; k += on; }
+      sh.hidden = !k; sh.querySelector('.count-sh').textContent = `· ${k}`; n += k;
+    }
+    count.textContent = `${n} of ${images.length} images`;
+    chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.world === world)));
+  };
+  chips.forEach((c) => c.addEventListener('click', () => { world = c.dataset.world; show(); }));
+  snd.addEventListener('click', () => { snd.setAttribute('aria-pressed', String(snd.getAttribute('aria-pressed') !== 'true')); show(); });
+  q.addEventListener('input', show);
+  document.getElementById('worlds').addEventListener('click', (ev) => { const b = ev.target.closest('[data-go]'); if (!b) return; world = b.dataset.go; show(); document.getElementById('images').scrollIntoView({ behavior: 'smooth' }); });
+  show();
+  // THE PICTURE beside the title: images with a picture, sound and a Run, one after another; a click runs the one shown.
+  const reel = images.filter((m) => m.thumb && m.sound && runLink(m));
+  if (reel.length) {
+    let k = Math.floor(Math.random() * reel.length);
+    const shown = () => { const m = reel[k % reel.length]; heroImg.src = m.thumb; heroRun.href = runLink(m).href; heroGo.href = runLink(m).href; heroCap.textContent = `${m.title}${m.year ? ', ' + m.year : ''}: click to run it.`; };
+    shown(); heroFig.hidden = false;
+    setInterval(() => { k++; shown(); }, 5000);
+  }
 } catch (e) { list.textContent = 'could not read oasis/index.json: ' + (e.message || e); }
 </script>
 </body>
