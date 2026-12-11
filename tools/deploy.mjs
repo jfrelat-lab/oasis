@@ -1,7 +1,7 @@
-// deploy.mjs — OASIS's site on Cloudflare Pages (project "oasis").
+// deploy.mjs — OASIS's site on Cloudflare Pages (project "oasisweb").
 //
 //   node tools/deploy.mjs                      a preview: https://preview.oasis.pages.dev
-//   node tools/deploy.mjs --production         https://oasis-drq.pages.dev (clean trees only: OASIS's and the hub's)
+//   node tools/deploy.mjs --production         https://oasisweb.pages.dev (clean trees only: OASIS's and the hub's)
 //   ... --skip-build                           send site/ as it is
 //
 // Direct upload (wrangler, logged in). The oasis-fetch relay (functions/oasis-fetch.js) imports OASIS's
@@ -12,7 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync, cpSync, symlinkSync } from 'node:fs';
 import { ROOT, HUB } from './overlay.mjs';
 
-const PROJECT = 'oasis', HOST = 'oasis-drq.pages.dev', WRANGLER = 'wrangler@4.151.1', SITE = join(ROOT, 'site'), STAGE = join(ROOT, '.deploy');
+const PROJECT = 'oasisweb', HOST = 'oasisweb.pages.dev', WRANGLER = 'wrangler@4.151.1', SITE = join(ROOT, 'site'), STAGE = join(ROOT, '.deploy');
 const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
 const flag = (n) => process.argv.includes(`--${n}`);
 const production = flag('production'), branch = production ? 'main' : (arg('branch') ?? 'preview');

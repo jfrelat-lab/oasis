@@ -1,6 +1,6 @@
 // site.mjs — OASIS's site, in site/: the hub's images and OASIS's pages, over the machine that runs them.
 //
-//   node tools/site.mjs [--origin=https://oasis-drq.pages.dev]
+//   node tools/site.mjs [--origin=https://oasisweb.pages.dev]
 //
 // MIRAGE's own export comes first (vendor/mirage/tools/site.mjs): its machines (machines.html, dos.html),
 // src/, PRISM's modules, the FreeDOS disk with its sources. OASIS's pages and modules are laid over it,
@@ -14,7 +14,7 @@ import { ROOT, MIRAGE, HUB } from './overlay.mjs';
 
 const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
 const OUT = join(ROOT, 'site');
-const origin = (arg('origin') || 'https://oasis-drq.pages.dev').replace(/\/$/, '');
+const origin = (arg('origin') || 'https://oasisweb.pages.dev').replace(/\/$/, '');
 const tracked = (dir) => spawnSync('git', ['-C', dir, 'ls-files', '-z'], { encoding: 'utf8' }).stdout.split('\0').filter(Boolean);
 const die = (m) => { console.error(`site: ${m}`); process.exit(1); };
 
