@@ -7,7 +7,8 @@
 // (BusyBox from Docker Hub) and runs a command.
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
-import { ROOT } from './overlay.mjs';
+import { readFileSync } from 'node:fs';
+import { ROOT, HUB } from './overlay.mjs';
 
 const oasis = (...a) => spawnSync(process.execPath, [join(ROOT, 'tools', 'oasis.mjs'), ...a], { encoding: 'utf8', timeout: 300000 });
 let failed = 0;
@@ -19,8 +20,9 @@ check(`the hub's manifests list (${names.length})`, list.status === 0 && names.l
 let bad = [];
 for (const n of names) { const r = oasis('inspect', n); if (r.status !== 0) bad.push(`${n}: ${r.stderr.trim().split('\n')[0]}`); }
 check('every manifest reads', bad.length === 0, bad.slice(0, 5).join('\n     '));
-const idx = oasis('index', '--check');
+const before = readFileSync(join(HUB, 'oasis', 'index.json'), 'utf8'), idx = oasis('index', '--check');
 check('oasis/index.json is the public index', idx.status === 0, idx.stderr.trim());
+check('index --check writes nothing', readFileSync(join(HUB, 'oasis', 'index.json'), 'utf8') === before, 'the hub\'s oasis/index.json changed: git -C <hub> checkout oasis/index.json');
 const ov = spawnSync(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(join(ROOT, 'tools', 'overlay.mjs'))}); const m = await import(${JSON.stringify(join(ROOT, 'src', 'oasis-layers.js'))}); console.log(typeof m.buildTree)`], { encoding: 'utf8' });
 check('src/oasis-layers.js loads MIRAGE\'s kernel through the overlay', ov.stdout.trim() === 'function', ov.stderr.trim().split('\n').slice(0, 3).join(' '));
 if (!process.argv.includes('--offline')) {
