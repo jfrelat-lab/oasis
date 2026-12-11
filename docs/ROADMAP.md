@@ -12,6 +12,7 @@ What OASIS is to become, in the order it is planned. What is done is in the git 
 | -- JavaScript / Node.js: `node` and npm on Linux (today's OASIS Live); TypeScript through `tsc`. | -- |
 | -- Python: CPython 3.15 for WASI on Linux; Docker Hub's i386 image. WASI: any WASI `.wasm`. | -- |
 | -- C / C++: PRISM to DOS, Linux and X11, Win32, SDL and OpenGL, its emitted JavaScript shown (PRISM's Live C, brought in with PRISM); gcc 2.7.2 in Debian 1.3 on MIRAGE, then DJGPP (DOS) and MinGW (Win32). Both ways side by side: the same project compiled by PRISM and by the period's compiler, a cross-check of each. | -- |
+| -- PRISM's hosts, grouped by what the page gives them (PRISM's draft, its exact environments when the workshop starts): a terminal (stdio, kernel, pthread...: a console with stdin, argv, a file tree; loopnet for sockets); Linux/X11 (a canvas fed by the display, PIXFMT 0 or 32, keyboard and mouse); SDL (and sound, started by a gesture); OpenGL (a WebGL2 canvas); DOS 16-bit (Borland, Watcom: EGA/VGA, scan codes, the PIT). Win32 later. Each shows the JavaScript it became; a program whose header says `display` runs with one. | -- |
 | -- Later: Ruby (Docker Hub's i386 image), QBasic and Turbo Pascal on DOS, assembly. One profile each. | -- |
 | **Run layers published**: a `run` layer's result (gcc building DOOM) published as `prism` layers are, so a page takes it instead of running it. | M |
 | **One set of environment modules for MIRAGE and PRISM** (SDL 2, X11, OpenGL, the atomics of a display): shared rather than each project's own. | L |
