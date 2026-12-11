@@ -34,14 +34,14 @@ import { homedir, tmpdir, platform, userInfo } from 'os';
 import { spawn, spawnSync } from 'child_process';
 import { createServer } from 'http';
 import { fileURLToPath, pathToFileURL } from 'url';
+import { ROOT, MIRAGE, HUB, overlay } from './overlay.mjs';
 import { withComponents, RENAMED } from '../src/oasis-components.js';
-import { xzDecompress } from '../src/xz.js';
-import { prismKey, prismName } from '../src/prism/layer.js';
-
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+// MIRAGE's modules, found through the overlay (tools/overlay.mjs), so after it is in place.
+const { xzDecompress } = await import('../src/xz.js');
+const { prismKey, prismName } = await import('../src/prism/layer.js');
 /** The user's name inside a Linux image: --user=<name>, else $OASIS_USER, else this computer's login. */
 const hostUser = () => { const a = process.argv.find((x) => x.startsWith('--user=')); if (a) return a.slice(7); if (process.env.OASIS_USER) return process.env.OASIS_USER; try { return userInfo().username; } catch { return 'player'; } };
-const IMAGES = join(ROOT, 'oasis', 'images');
+const IMAGES = join(HUB, 'oasis', 'images');
 const CACHE = process.env.OASIS_CACHE || join(homedir(), '.cache', 'oasis');
 let SERVE_ONLY = false, STATIC_ONLY = false;
 
@@ -68,7 +68,8 @@ function listImages(dir = IMAGES, pre = '') {
 // A layer is a source of files. Local ones (repository paths) are used where they are; remote ones
 // (URLs, Debian packages, Docker images) are fetched once and unpacked into the cache.
 const isUrl = (s) => /^https?:\/\//.test(s);
-const local = (s) => resolve(ROOT, s);
+// A manifest's path: the hub's (oasis/files/...), else MIRAGE's (vendor/prism/... is PRISM's, inside it).
+const local = (s) => { const p = resolve(HUB, s); return existsSync(p) || s.startsWith('/') ? p : resolve(MIRAGE, s); };
 const layerKey = (l) => createHash('sha256').update(JSON.stringify(l)).digest('hex').slice(0, 16);
 const cacheDir = (l) => join(CACHE, 'layers', layerKey(l));
 const needsPull = (l) => (l.tar || l.deb || l.docker || l.dockerLocal || l.lha || l.wise || l.didi || l.busybox || l.member || ((l.zip || l.file || l.gz) && isUrl(l.zip || l.file || l.gz)));
@@ -183,7 +184,7 @@ async function pullLayer(l) {
     const bin = join(dir, l.into || 'bin'); mkdirSync(bin, { recursive: true });
     writeFileSync(join(bin, 'busybox'), isUrl(l.busybox) ? await fetchBytes(l.busybox) : readFileSync(local(l.busybox))); chmodSync(join(bin, 'busybox'), 0o755);
     // The applets are the binary's own answer to --list, run on MIRAGE-LINUX itself.
-    const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'linux', 'run.mjs'), join(bin, 'busybox'), '--list'], { encoding: 'utf8' });
+    const r = spawnSync(process.execPath, [join(MIRAGE, 'tools', 'linux', 'run.mjs'), join(bin, 'busybox'), '--list'], { encoding: 'utf8' });
     if (r.status !== 0) throw new Error(`oasis: busybox --list: ${r.stderr}`);
     for (const a of r.stdout.split('\n').map((x) => x.trim()).filter((x) => x && x !== 'busybox' && !x.includes('/'))) {
       try { symlinkSync('busybox', join(bin, a)); } catch { /* already there */ }
@@ -275,7 +276,7 @@ async function runLayer(l, root, dir) {
   process.stderr.write(`oasis: building a layer: ${l.run} (in ${l.cwd || '/'})\n`);
   const t0 = Date.now();
   const code = await new Promise((ok) => {
-    const p = spawn(process.execPath, [join(ROOT, 'tools', 'linux', 'run.mjs'), '/bin/sh', '-c', l.run], { stdio: ['ignore', 'inherit', 'inherit'],
+    const p = spawn(process.execPath, [join(MIRAGE, 'tools', 'linux', 'run.mjs'), '/bin/sh', '-c', l.run], { stdio: ['ignore', 'inherit', 'inherit'],
       env: { ...process.env, MIRAGE_LXROOTSPEC: spec, MIRAGE_LXCWD: l.cwd || '/', MIRAGE_LXCOMMIT: tmp, MIRAGE_LXENV: JSON.stringify({ PATH: RUN_PATH, ...(l.env || {}) }), MIRAGE_CPU: l.cpu || '686' } });
     p.on('exit', (c) => ok(c));
   });
@@ -333,11 +334,11 @@ export async function prismBuild(l) {
   process.stderr.write(`oasis: PRISM compiles ${l.prism}\n`);
   // Large programs recurse deeper than Node's default stack (PRISM's own tools run with this one). A C file is
   // compiled by src/prism/layer.js, the code a page runs; a target by PRISM's tools/hle.mjs (its sources on disk).
-  const one = `const [src, out] = process.argv.slice(1); const { prismCompile } = await import(${JSON.stringify(pathToFileURL(join(ROOT, 'src', 'prism', 'layer.js')).href)});
+  const one = `const [src, out] = process.argv.slice(1); await import(${JSON.stringify(pathToFileURL(join(ROOT, 'tools', 'overlay.mjs')).href)}); const { prismCompile } = await import(${JSON.stringify(pathToFileURL(join(ROOT, 'src', 'prism', 'layer.js')).href)});
     (await import('node:fs')).writeFileSync(out, await prismCompile(${JSON.stringify(l)}, (await import('node:fs')).readFileSync(src)));`;
   const r = /\.c$/.test(l.prism)
     ? spawnSync(process.execPath, ['--stack-size=7000', '--input-type=module', '-e', one, '--', local(l.prism), tmp], { stdio: ['ignore', 'ignore', 'inherit'] })
-    : spawnSync(process.execPath, ['--stack-size=7000', 'tools/hle.mjs', 'build', local(l.prism), '-o', tmp], { cwd: join(ROOT, 'vendor', 'prism'), stdio: ['ignore', 'ignore', 'inherit'] });
+    : spawnSync(process.execPath, ['--stack-size=7000', 'tools/hle.mjs', 'build', local(l.prism), '-o', tmp], { cwd: join(MIRAGE, 'vendor', 'prism'), stdio: ['ignore', 'ignore', 'inherit'] });
   if (r.status !== 0 || !existsSync(tmp)) throw new Error(`oasis: PRISM could not compile ${l.prism} (vendor/prism checked out?)`);
   renameSync(tmp, out); chmodSync(out, 0o755);
   return out;
@@ -452,9 +453,9 @@ function serve(img, host, port = 0) {
         try { return send(200, JSON.stringify({ ...(want ? { ...findImage(want), name: want } : img), hostUser: hostUser() }), 'application/json'); } catch (e) { return send(404, e.message); }
       }
       if (u.pathname === '/oasis-images.json') return send(200, JSON.stringify(imageIndex()), 'application/json');
-      let p = join(ROOT, decodeURIComponent(u.pathname));
-      if (p.startsWith(ROOT) && existsSync(p) && statSync(p).isDirectory()) p = join(p, 'index.html');   // the logo's "./", as a static host does
-      if (!p.startsWith(ROOT) || !existsSync(p) || statSync(p).isDirectory()) return send(404, 'not found');
+      let p = overlay(decodeURIComponent(u.pathname).replace(/^\/+/, ''));         // OASIS, the hub, then MIRAGE (tools/overlay.mjs)
+      if (p && statSync(p).isDirectory()) p = overlay(join(decodeURIComponent(u.pathname), 'index.html').replace(/^\/+/, ''));   // the logo's "./", as a static host does
+      if (!p || statSync(p).isDirectory()) return send(404, 'not found');
       send(200, readFileSync(p), MIME[extname(p)] || 'application/octet-stream');
     });
     srv.listen(port, '127.0.0.1', () => ok({ srv, port: srv.address().port }));
@@ -512,7 +513,7 @@ async function run(img, args, out) {
 }
 function child(tool, argv, env, done) {
   return new Promise((ok) => {
-    const p = spawn(process.execPath, [join(ROOT, tool), ...argv], { stdio: 'inherit', env: { ...process.env, ...env } });
+    const p = spawn(process.execPath, [join(MIRAGE, tool), ...argv], { stdio: 'inherit', env: { ...process.env, ...env } });
     p.on('exit', (code) => { done && done(); process.exitCode = code ?? 1; ok(); });
   });
 }
@@ -577,7 +578,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
         notes: `Imported by node tools/oasis.mjs import docker://${repo}:${ref}: the image's layers pulled from Docker Hub's registry (pinned by ${digest}) and laid over one another, its whiteouts applied; no Docker.` };
       const p = join(IMAGES, as + '.json');
       mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, JSON.stringify(img, null, 2) + '\n');
-      console.error(`oasis: wrote ${relative(ROOT, p)}`);
+      console.error(`oasis: wrote ${relative(HUB, p)}`);
       await pull(findImage(as));
       // A command named without its path is found as Docker finds it: on the image's PATH, in its layers.
       if (!img.entry.run.startsWith('/')) {
@@ -614,9 +615,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
         img.entry.run = hit;
       }
       writeFileSync(p, JSON.stringify(img, null, 2) + '\n');
-      console.error(`oasis: wrote ${relative(ROOT, p)}; run it with node tools/oasis.mjs run ${as}`);
+      console.error(`oasis: wrote ${relative(HUB, p)}; run it with node tools/oasis.mjs run ${as}`);
     }
-    else if (cmd === 'index') { const pub = [name, ...rest].includes('--public'); writeFileSync(join(ROOT, 'oasis', 'index.json'), indexText(pub)); console.error(`oasis: wrote oasis/index.json${pub ? ', local titles left out' : ''}`); }
+    else if (cmd === 'index') { const pub = [name, ...rest].includes('--public'); writeFileSync(join(HUB, 'oasis', 'index.json'), indexText(pub)); console.error(`oasis: wrote oasis/index.json${pub ? ', local titles left out' : ''}`); }
     else if (cmd === 'serve') {
       const port = Number(process.env.OASIS_PORT) || 0;
       STATIC_ONLY = [name, ...rest].includes('--static');

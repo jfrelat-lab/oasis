@@ -1,0 +1,3 @@
+[submodule "vendor/mirage"]
+	path = vendor/mirage
+	url = https://github.com/jfrelat-lab/mirage-x86.git
