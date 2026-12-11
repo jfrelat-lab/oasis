@@ -453,8 +453,9 @@ function serve(img, host, port = 0) {
         try { return send(200, JSON.stringify({ ...(want ? { ...findImage(want), name: want } : img), hostUser: hostUser() }), 'application/json'); } catch (e) { return send(404, e.message); }
       }
       if (u.pathname === '/oasis-images.json') return send(200, JSON.stringify(imageIndex()), 'application/json');
-      let p = overlay(decodeURIComponent(u.pathname).replace(/^\/+/, ''));         // OASIS, the hub, then MIRAGE (tools/overlay.mjs)
-      if (p && statSync(p).isDirectory()) p = overlay(join(decodeURIComponent(u.pathname), 'index.html').replace(/^\/+/, ''));   // the logo's "./", as a static host does
+      const path = u.pathname === '/' || u.pathname === '/index.html' ? '/oasis.html' : u.pathname;   // the catalogue is the home page, as on the site
+      let p = overlay(decodeURIComponent(path).replace(/^\/+/, ''));         // OASIS, the hub, then MIRAGE (tools/overlay.mjs)
+      if (p && statSync(p).isDirectory()) p = overlay(join(decodeURIComponent(path), 'index.html').replace(/^\/+/, ''));   // the logo's "./", as a static host does
       if (!p || statSync(p).isDirectory()) return send(404, 'not found');
       send(200, readFileSync(p), MIME[extname(p)] || 'application/octet-stream');
     });
