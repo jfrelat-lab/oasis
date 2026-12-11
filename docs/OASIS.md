@@ -115,6 +115,7 @@ page's address without opening it (tests: `tools/chrome-perf.mjs` drives it head
 | `{ "oasis": name }` | a component of MIRAGE's own (`src/oasis-components.js`), named as Docker names an image and the same in every world: `oasis/node` (node made in JavaScript, `src/node`), `oasis/python:3.15` (CPython 3.15 built for WASI) -- a component made of someone's release tagged with its version, MIRAGE's own (`oasis/node`) not; it stands for the component's own layers, below | `oasis/node`: /usr/local/bin/node (`to` moves it); `oasis/python:3.15`: /usr/local, its `python3` and `python` links |
 | `{ "hle": "node", "to": path }` | a command MIRAGE makes in JavaScript: `node` (src/node), its executable a file beginning `\0hle node\n` | that file, mode 755 (Linux only) |
 | `{ "mkdir": [paths] }` | empty directories | — |
+| `{ "prism": path, "to": path, "env": [...], "variant": name }` | a program compiled by PRISM (MIRAGE's `vendor/prism`): one C file, or a PRISM target (`targets/<name>.json`, its sources in PRISM's tree) and one of its `variants`; `env` -- PRISM's environments beside the kernel (`sdl2`, `x11`...) | its executable (`\0hle prism\n`, run in a Worker by MIRAGE-LINUX), mode 755 (Linux only). It is kept under a key made of PRISM's revision, the file's bytes, `to`, `env` and `variant`, and published under it with the site; a page compiles a C file itself where nothing is published. A target built in Node lists the files it read with their hashes (its units and the headers PRISM opened): one that changed builds it again |
 | `{ "run": command, "cwd": dir, "env": {} }` | a command run with `/bin/sh -c` on MIRAGE-LINUX over the layers before it, once — a Dockerfile's `RUN` (Linux only) | what the run made, changed or removed: files with their modes and times, links, directories, and the removed paths (`.oasis-gone`), which hide the layers below |
 
 Paths are relative to the repository. Remote layers are fetched once and unpacked into the cache,
@@ -128,6 +129,21 @@ layer up to it, the bytes of the repository's files included: change anything be
 built again. It is not keyed by MIRAGE's own version — delete its directory (`inspect` names it
 `built`) to build it with a newer MIRAGE. A build that fails keeps nothing. `linux/doom-x11` builds
 DOOM this way: about ten minutes once, then the game is there at every start.
+
+### Binary and source
+
+An image can carry its program twice over the same `layers`: as it was released, and made from its source.
+
+```json
+{
+  "layers": [{ "docker": "i386/busybox@sha256:…", "platform": "linux/386" }],
+  "binary": [{ "tar": "https://…/qjs-2025-04-26-i386.tar.gz", "into": "/usr" }],
+  "source": [{ "prism": "vendor/prism/targets/quickjs.json", "variant": "qjs", "to": "/usr/bin/qjs" }],
+  "entry": { "run": "/usr/bin/qjs" }
+}
+```
+
+`binary` is the period build (a release, a package, a program compiled by a period compiler in a `run` layer); `source` makes it from its source, today by PRISM. Each is a list of layers laid over `layers`. An image may have one of them, both, or neither. `oasis run --from=binary|source` (and `pull`, `inspect`) picks one, as does `?from=` on the machines page; without it, the command line takes the binary and a page the source, where the image has it, else the form the image has. A form an image lacks is refused by name.
 
 ## The images
 
