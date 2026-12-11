@@ -51,7 +51,7 @@ It is a Docker for the software of 1990 to 2010. The images are run by [MIRAGE](
     { "tar": "https://ftp.fu-berlin.de/pc/games/idgames/idstuff/doom/linux/linuxsdoom.tar.gz", "into": "usr/games/doom" },
     { "gz": "https://ftp.fu-berlin.de/pc/games/idgames/idstuff/doom/doom-1.8.wad.gz", "to": "/usr/games/doom/doom1.wad" }
   ],
-  "entry": { "run": "/usr/games/doom/sdoom", "cwd": "/usr/games/doom" },
+  "entry": { "run": "/usr/games/doom/linuxsdoom", "cwd": "/usr/games/doom", "console": true },
   "output": "window"
 }
 ```
