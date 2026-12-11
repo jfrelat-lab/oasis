@@ -102,10 +102,10 @@ page's address without opening it (tests: `tools/chrome-perf.mjs` drives it head
 
 | Layer | Source | Unpacked |
 |---|---|---|
-| `{ "zip": path or URL }` | a ZIP archive | its files (DOS: at the root of C:); in a Linux tree with `into`, under that directory, with their Unix modes and empty directories |
+| `{ "zip": path or URL, "into": dir, "strip": n, "skip": [paths] }` | a ZIP archive; `skip` leaves out paths or folders (ending in `/`) of it, after `strip`, without inflating them (Freeciv's translations) | its files (DOS: at the root of C:); in a Linux tree with `into`, under that directory, with their Unix modes and empty directories |
 | `{ "file": path or URL, "to": name }` | one file | at `to` (DOS: the root of C:) |
 | `{ "gz": path or URL, "to": path }` | one gzip-compressed file | decompressed, at `to` |
-| `{ "tar": path or URL, "into": dir, "strip": n, "integrity": sri }` | a tar archive, `.tar.gz` or `.tgz`; `strip` drops its first n directories (tar --strip-components: an npm tarball's `package/`), `integrity` checks its bytes (sha512-<base64>, as npm's registry gives it) | under `into` |
+| `{ "tar": path or URL, "into": dir, "strip": n, "integrity": sri }` | a tar archive, gzip-compressed or not (told by its bytes: a server may send a `.tar.gz` already decoded); `strip` drops its first n directories (tar --strip-components: an npm tarball's `package/`), `integrity` checks its bytes (sha512-<base64>, as npm's registry gives it) | under `into` |
 | `{ "deb": URL, "integrity": sri, "skip": [paths] }` | a Debian package -- its `data.tar`, `.tar.gz` or `.tar.xz` (every package since Debian 7: `src/xz.js`, LZMA2 and the x86 filter, in a page and in Node alike); `integrity` checks its bytes (sha256-<base64> from Debian's index), `skip` leaves out paths or folders (ending in `/`): translations, manuals, programs the image has no use for | its files; in a page the unpacked, skipped tree is kept in the cache, so a second visit neither fetches nor decompresses it |
 | `{ "busybox": path or URL, "into": dir }` | a static busybox | `/bin/busybox` (or `into`) and a link per applet, as `busybox --install -s` makes them — the list is the binary's own `--list`, run on MIRAGE-LINUX at `pull` |
 | `{ "zip": path or URL, "lha": member, "into": dir, "files": { name: path } }` | an LHA archive inside a ZIP (an "LHA's SFX" self-extractor, as id's `quake106.zip` holds) — `-lh0-` and `-lh5-`, read by `src/lha.js` | the files `files` names, renamed (all of them without it), under `into` |
@@ -115,7 +115,7 @@ page's address without opening it (tests: `tools/chrome-perf.mjs` drives it head
 | `{ "oasis": name }` | a component of MIRAGE's own (`src/oasis-components.js`), named as Docker names an image and the same in every world: `oasis/node` (node made in JavaScript, `src/node`), `oasis/python:3.15` (CPython 3.15 built for WASI) -- a component made of someone's release tagged with its version, MIRAGE's own (`oasis/node`) not; it stands for the component's own layers, below | `oasis/node`: /usr/local/bin/node (`to` moves it); `oasis/python:3.15`: /usr/local, its `python3` and `python` links |
 | `{ "hle": "node", "to": path }` | a command MIRAGE makes in JavaScript: `node` (src/node), its executable a file beginning `\0hle node\n` | that file, mode 755 (Linux only) |
 | `{ "mkdir": [paths] }` | empty directories | — |
-| `{ "prism": path, "to": path, "env": [...], "variant": name }` | a program compiled by PRISM (MIRAGE's `vendor/prism`): one C file, or a PRISM target (`targets/<name>.json`, its sources in PRISM's tree) and one of its `variants`; `env` -- PRISM's environments beside the kernel (`sdl2`, `x11`...) | its executable (`\0hle prism\n`, run in a Worker by MIRAGE-LINUX), mode 755 (Linux only). It is kept under a key made of PRISM's revision, the file's bytes, `to`, `env` and `variant`, and published under it with the site; a page compiles a C file itself where nothing is published. A target built in Node lists the files it read with their hashes (its units and the headers PRISM opened): one that changed builds it again |
+| `{ "prism": path, "to": path, "env": [...], "variant": name, "src": dir }` | a program compiled by PRISM (MIRAGE's `vendor/prism`): one C file, or a PRISM target (`targets/<name>.json`) and one of its `variants`; `src` -- a directory of the tree the layers below laid (an archive of the program's source), compiled in place of the target's `dir`, as a Dockerfile's `RUN` builds what the layers under it hold: the key then covers those layers; `env` -- PRISM's environments beside the kernel (`sdl2`, `x11`...) | its executable (`\0hle prism\n`, run in a Worker by MIRAGE-LINUX), mode 755 (Linux only). It is kept under a key made of PRISM's revision, the file's bytes, `to`, `env` and `variant`, and published under it with the site; a page compiles a C file itself where nothing is published. A target built in Node lists the files it read with their hashes (its units and the headers PRISM opened): one that changed builds it again |
 | `{ "run": command, "cwd": dir, "env": {} }` | a command run with `/bin/sh -c` on MIRAGE-LINUX over the layers before it, once — a Dockerfile's `RUN` (Linux only) | what the run made, changed or removed: files with their modes and times, links, directories, and the removed paths (`.oasis-gone`), which hide the layers below |
 
 Paths are relative to the repository. Remote layers are fetched once and unpacked into the cache,
@@ -138,7 +138,8 @@ An image can carry its program twice over the same `layers`: as it was released,
 {
   "layers": [{ "docker": "i386/busybox@sha256:…", "platform": "linux/386" }],
   "binary": [{ "tar": "https://…/qjs-2025-04-26-i386.tar.gz", "into": "/usr" }],
-  "source": [{ "prism": "vendor/prism/targets/quickjs.json", "variant": "qjs", "to": "/usr/bin/qjs" }],
+  "source": [{ "zip": "https://…/quickjs-2025-04-26.zip", "into": "usr/src" },
+             { "prism": "vendor/prism/targets/quickjs.json", "variant": "qjs", "src": "/usr/src/quickjs-2025-04-26", "to": "/usr/bin/qjs" }],
   "entry": { "run": "/usr/bin/qjs" }
 }
 ```

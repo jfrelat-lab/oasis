@@ -37,13 +37,12 @@ copyFileSync(join(ROOT, 'oasis.html'), join(OUT, 'index.html'));
 
 // 4. The `prism` layers of the hub's images, built and published under their keys (src/prism/layer.js).
 process.env.OASIS_IMAGES ||= HUB;                                          // MIRAGE's tools/oasis.mjs reads the hub
-const { prismBuild } = await import(join(MIRAGE, 'tools', 'oasis.mjs')), { prismKey } = await import(join(MIRAGE, 'src', 'prism', 'layer.js')), { MAX } = await import(join(MIRAGE, 'tools', 'site.mjs'));
+const { prismLayers } = await import(join(MIRAGE, 'tools', 'oasis.mjs')), { MAX } = await import(join(MIRAGE, 'tools', 'site.mjs'));
 for (const img of tracked(HUB).filter((f) => /^oasis\/images\/.+\.json$/.test(f))) {
-  for (const l of (({ layers = [], binary = [], source = [] }) => [...layers, ...binary, ...source])(JSON.parse(readFileSync(join(HUB, img), 'utf8')))) {   // both forms' layers
-    if (!l.prism) continue;
-    const src = existsSync(join(HUB, l.prism)) ? join(HUB, l.prism) : join(MIRAGE, l.prism), source = readFileSync(src), bundle = readFileSync(await prismBuild(l));
+  for (const { l, key, out } of await prismLayers(img.slice('oasis/images/'.length, -'.json'.length))) {   // each form's, keyed as a page looks for them
+    const src = existsSync(join(HUB, l.prism)) ? join(HUB, l.prism) : join(MIRAGE, l.prism), source = readFileSync(src), bundle = readFileSync(out);
     if (bundle.length > MAX) die(`${l.prism}'s bundle is ${bundle.length} bytes, over ${MAX}`);
-    put(`oasis/layers/${await prismKey(l, source)}`, bundle);
+    put(`oasis/layers/${key}`, bundle);
     if (!existsSync(join(OUT, l.prism))) put(l.prism, source);
   }
 }
