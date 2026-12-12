@@ -186,7 +186,7 @@
   <form method="dialog"><button class="btn ghost" type="submit">Close</button></form>
 </dialog>
 <script type="module">
-import { COMPONENTS, withComponents, RENAMED } from './src/oasis-components.js';
+import { COMPONENTS, withComponents, RENAMED, imagePath, imageFrom } from './src/oasis-components.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // A manifest and the files it adds are the hub's (jfrelat-lab/oasis-images); another repository path is MIRAGE's.
 const REPO = 'https://github.com/jfrelat-lab/oasis-images/blob/main/', MIRAGE_REPO = 'https://github.com/jfrelat-lab/mirage-x86/blob/main/';
@@ -278,7 +278,14 @@ const wantDocker = new URLSearchParams(location.search).get('docker');
 if (wantDocker) { hubRef.value = wantDocker; lookUp(wantDocker); }
 try {
   const index = await (await fetch('oasis/index.json')).json();
-  const images = await Promise.all(index.map(async (x) => ({ ...(await (await fetch(`oasis/images/${x.name}.json`)).json()), name: x.name })));
+  // linux/doom:prism is oasis/images/linux/doom/prism.json; a tag's base (its `from`) lays its layers first, shown in its recipe
+  const manifest = async (n) => (await fetch('oasis/images/' + imagePath(n))).json();
+  const images = await Promise.all(index.map(async (x) => {
+    const m = { ...(await manifest(x.name)), name: x.name };
+    if (!m.from) return m;
+    const base = await imageFrom({ ...(await manifest(m.from)), name: m.from }, manifest);
+    return { ...m, base: { name: m.from, n: base.layers.length }, layers: [...base.layers, ...(m.layers || [])] };
+  }));
   // THE SHELVES, as MIRAGE's home has them: what an image is, from its tags and its layers.
   const tagsOf = (m) => (m.tags || []).map(String);
   const shelfOf = (m) => {
@@ -292,13 +299,17 @@ try {
   const recipes = new Map(), cards = new Map();
   for (const m of images) {
     const run = runLink(m), e = m.entry || {};
-    const rows = (m.layers || []).map((l) => { const [k, from, to] = layer(l); return `<tr><td class="k">${k}</td><td>${from}</td><td class="to">${esc(to)}</td></tr>`; }).join('');
+    const row = (l) => { const [k, from, to] = layer(l); return `<tr><td class="k">${k}</td><td>${from}</td><td class="to">${esc(to)}</td></tr>`; };
+    const own = m.base ? m.layers.slice(m.base.n) : m.layers || [];
+    const rows = (m.base ? `<tr><td class="k">from</td><td colspan="2"><a href="${esc(REPO + 'oasis/images/' + imagePath(m.base.name))}">${esc(m.base.name)}</a>: its layers first</td></tr>${m.layers.slice(0, m.base.n).map(row).join('')}<tr><td class="k">then</td><td colspan="2">this tag's own</td></tr>` : '') + own.map(row).join('');
+    const repo = m.name.split(':')[0], siblings = m.name.includes(':') ? images.filter((x) => x !== m && x.name.split(':')[0] === repo) : [];
     const kinds = [...new Set(withComponents(m.layers).map((l) => layer(l)[0]))];
     recipes.set(m.name, `<table>${rows}</table>
         <p class="entry">entry: <code>${esc([e.run, ...(e.args || [])].join(' '))}</code>${e.cwd ? ` in <code>${esc(e.cwd)}</code>` : ''}${e.console ? ' on the console (tty1)' : ''}${e.env ? ` · env <code>${esc(Object.entries(e.env).map(([k, v]) => k + '=' + v).join(' '))}</code>` : ''}</p>
         <p class="entry">machine: <code>${esc((m.machine && m.machine.cpu) || '')} · ${esc((m.machine && m.machine.mem) || 16)} MB</code> · output <code>${esc(m.output)}</code></p>
+        ${siblings.length ? `<p class="entry">other tags: ${siblings.map((x) => `<a href="#${esc(x.name)}">${esc(x.name)}</a>`).join(' · ')}</p>` : ''}
         <p class="entry">run it: <code>node tools/oasis.mjs run ${esc(m.name)}</code></p>
-        <details><summary>manifest — <a href="${esc(REPO + 'oasis/images/' + m.name + '.json')}">${esc('oasis/images/' + m.name + '.json')}</a></summary><pre>${esc(JSON.stringify(Object.fromEntries(Object.entries(m).filter(([k]) => k !== 'name')), null, 2))}</pre></details>`);
+        <details><summary>manifest — <a href="${esc(REPO + 'oasis/images/' + imagePath(m.name))}">${esc('oasis/images/' + imagePath(m.name))}</a></summary><pre>${esc(JSON.stringify(Object.fromEntries(Object.entries({ ...m, layers: m.base ? m.layers.slice(m.base.n) : m.layers }).filter(([k]) => k !== 'name' && k !== 'base')), null, 2))}</pre></details>`);
     const short = String(m.title).split(/ — |, | \(/)[0];
     const tags = (tagsOf(m).length ? tagsOf(m) : kinds).slice(0, 5);
     cards.set(m.name, `<section class="image" id="${esc(m.name)}" data-world="${esc(m.world)}" data-sound="${m.sound ? 1 : ''}" data-text="${esc([m.name, m.title, m.author, m.year, m.world, ...tagsOf(m), ...kinds].join(' ').toLowerCase())}">

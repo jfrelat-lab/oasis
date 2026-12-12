@@ -130,21 +130,24 @@ built again. It is not keyed by MIRAGE's own version — delete its directory (`
 `built`) to build it with a newer MIRAGE. A build that fails keeps nothing. `linux/doom-x11` builds
 DOOM this way: about ten minutes once, then the game is there at every start.
 
-### Binary and source
+### Tags and bases
 
-An image can carry its program twice over the same `layers`: as it was released, and made from its source.
+A program built more than one way is a repository of tags, as Docker names an image's variants: a
+directory of manifests, `oasis/images/linux/doom/prism.json` named `linux/doom:prism`. The layers its
+tags share are a base, a manifest with `"listed": false` and no entry, and each tag starts from it:
 
 ```json
-{
-  "layers": [{ "docker": "i386/busybox@sha256:…", "platform": "linux/386" }],
-  "binary": [{ "tar": "https://…/qjs-2025-04-26-i386.tar.gz", "into": "/usr" }],
-  "source": [{ "zip": "https://…/quickjs-2025-04-26.zip", "into": "usr/src" },
-             { "prism": "vendor/prism/targets/quickjs.json", "variant": "qjs", "src": "/usr/src/quickjs-2025-04-26", "to": "/usr/bin/qjs" }],
-  "entry": { "run": "/usr/bin/qjs" }
-}
+{ "oasis": 1, "title": "id's linuxdoom-1.10 compiled by PRISM from the same source",
+  "from": "linux/doom:base",
+  "layers": [{ "prism": "vendor/prism/targets/doom.json", "src": "/usr/src/linuxdoom-1.10", "to": "/usr/bin/doom-prism" }],
+  "entry": { "run": "/usr/bin/doom", "cwd": "/usr/games/doom" } }
 ```
 
-`binary` is the period build (a release, a package, a program compiled by a period compiler in a `run` layer); `source` makes it from its source, today by PRISM. Each is a list of layers laid over `layers`. An image may have one of them, both, or neither. `oasis run --from=binary|source` (and `pull`, `inspect`) picks one, as does `?from=` on the machines page; without it, the command line takes the binary and a page the source, where the image has it, else the form the image has. A form an image lacks is refused by name.
+`from` lays the base's layers, its own `from`'s first, under the image's. Nothing else is taken from
+the base: each tag says its own title, machine, entry and output. `linux/doom:gcc-1997` is the
+same source built by Debian 1.3's gcc 2.7.2 in a `run` layer, `linux/doom:prism` compiled by PRISM;
+`linux/freeciv:prism` has one tag so far. The index lists the tags,
+not the base; `oasis run linux/doom` names the repository's tags.
 
 ## The images
 
@@ -162,7 +165,7 @@ manifest): another version is another image, so a link never changes what it sta
 `oasis-node`'s: MIRAGE's node is one at a time, its version MIRAGE's. No name follows the latest. A
 renamed image keeps its old name as a redirect (`RENAMED` in `src/oasis-components.js`):
 `linux/node-hle` leads to `linux/oasis-node`, `linux/python-wasi` and `linux/oasis-python` to
-`linux/oasis-python-3.15`.
+`linux/oasis-python-3.15`, `linux/doom-twin` to `linux/doom:prism` and `linux/freeciv` to `linux/freeciv:prism`.
 
 | Image | World | What it is |
 |---|---|---|
