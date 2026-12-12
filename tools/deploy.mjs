@@ -10,7 +10,7 @@
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync, cpSync, symlinkSync } from 'node:fs';
-import { ROOT, HUB } from './overlay.mjs';
+import { ROOT, HUB, MIRAGE } from './overlay.mjs';
 
 const PROJECT = 'oasis-images', HOST = 'oasis-images.pages.dev', WRANGLER = 'wrangler@4.151.1', SITE = join(ROOT, 'site'), STAGE = join(ROOT, '.deploy');
 const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
@@ -23,6 +23,7 @@ const git = (dir, ...a) => spawnSync('git', ['-C', dir, ...a], { encoding: 'utf8
 const dirty = git(ROOT, 'status', '--porcelain') !== '' || git(HUB, 'status', '--porcelain') !== '';
 if (production && dirty) die('production is deployed from clean trees: commit OASIS and the hub first');
 if (!flag('skip-build')) run('node', ['tools/site.mjs']);
+run('node', [join(MIRAGE, 'tools', 'privacy.mjs'), SITE]);         // nothing of this machine (its home, its user name, a build path in a bundle) is sent
 
 rmSync(STAGE, { recursive: true, force: true });
 mkdirSync(STAGE);
