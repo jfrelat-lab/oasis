@@ -118,6 +118,10 @@ page's address without opening it (tests: `tools/chrome-perf.mjs` drives it head
 | `{ "prism": path, "to": path, "env": [...], "variant": name, "src": dir }` | a program compiled by PRISM (MIRAGE's `vendor/prism`): one C file, or a PRISM target (`targets/<name>.json`) and one of its `variants`; `src` -- a directory of the tree the layers below laid (an archive of the program's source), compiled in place of the target's `dir`, as a Dockerfile's `RUN` builds what the layers under it hold: the key then covers those layers; `env` -- PRISM's environments beside the kernel (`sdl2`, `x11`...) | its executable (`\0hle prism\n`, run in a Worker by MIRAGE-LINUX), mode 755 (Linux only). It is kept under a key made of PRISM's revision, the file's bytes, `to`, `env` and `variant`, and published under it with the site; a page compiles a C file itself where nothing is published. A target built in Node lists the files it read with their hashes (its units and the headers PRISM opened): one that changed builds it again |
 | `{ "run": command, "cwd": dir, "env": {} }` | a command run with `/bin/sh -c` on MIRAGE-LINUX over the layers before it, once — a Dockerfile's `RUN` (Linux only) | what the run made, changed or removed: files with their modes and times, links, directories, and the removed paths (`.oasis-gone`), which hide the layers below |
 
+`"build": true` on any layer says it is there to compile from, as a Dockerfile's build stage: the `prism` layers
+above it (and other build layers) see it, the image does not hold it. A page never fetches it, since it takes the
+bundle published; Node fetches it only when a bundle has to be compiled. It is in no layer's key.
+
 Paths are relative to the repository. Remote layers are fetched once and unpacked into the cache,
 `$OASIS_CACHE` or `~/.cache/oasis`, one directory per layer named by a hash of its description. Tar,
 `ar` (Debian packages) and gzip are read by `tools/oasis.mjs` itself, so symbolic links, empty

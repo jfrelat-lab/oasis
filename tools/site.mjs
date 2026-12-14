@@ -10,6 +10,7 @@
 import { mkdirSync, rmSync, readFileSync, writeFileSync, copyFileSync, existsSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { gzipSync } from 'node:zlib';
 import { ROOT, MIRAGE, HUB } from './overlay.mjs';
 
 const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
@@ -40,7 +41,7 @@ process.env.OASIS_IMAGES ||= HUB;                                          // MI
 const { prismLayers } = await import(join(MIRAGE, 'tools', 'oasis.mjs')), { MAX } = await import(join(MIRAGE, 'tools', 'site.mjs'));
 for (const img of tracked(HUB).filter((f) => /^oasis\/images\/.+\.json$/.test(f))) {
   for (const { l, key, out } of await prismLayers(img.slice('oasis/images/'.length, -'.json'.length))) {   // each form's, keyed as a page looks for them
-    const src = existsSync(join(HUB, l.prism)) ? join(HUB, l.prism) : join(MIRAGE, l.prism), source = readFileSync(src), bundle = readFileSync(out);
+    const src = existsSync(join(HUB, l.prism)) ? join(HUB, l.prism) : join(MIRAGE, l.prism), source = readFileSync(src), bundle = gzipSync(readFileSync(out), { level: 9 });   // a tenth of its size (MIRAGE's src/oasis-layers.js gunzips it)
     if (bundle.length > MAX) die(`${l.prism}'s bundle is ${bundle.length} bytes, over ${MAX}`);
     put(`oasis/layers/${key}`, bundle);
     if (!existsSync(join(OUT, l.prism))) put(l.prism, source);
