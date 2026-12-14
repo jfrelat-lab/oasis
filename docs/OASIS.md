@@ -103,6 +103,7 @@ page's address without opening it (tests: `tools/chrome-perf.mjs` drives it head
 | Layer | Source | Unpacked |
 |---|---|---|
 | `{ "zip": path or URL, "into": dir, "strip": n, "skip": [paths] }` | a ZIP archive; `skip` leaves out paths or folders (ending in `/`) of it, after `strip`, without inflating them (Freeciv's translations) | its files (DOS: at the root of C:); in a Linux tree with `into`, under that directory, with their Unix modes and empty directories |
+| `{ "zip": path or URL, "files": { member: path } }` | files of a ZIP archive; in id Software's shareware archives (Heretic 1.2), of the archive that DEICE.EXE joins from NAME.1, NAME.2… | each at its path |
 | `{ "file": path or URL, "to": name }` | one file | at `to` (DOS: the root of C:) |
 | `{ "gz": path or URL, "to": path }` | one gzip-compressed file | decompressed, at `to` |
 | `{ "tar": path or URL, "into": dir, "strip": n, "integrity": sri }` | a tar archive, plain or compressed with gzip, xz or bzip2 (told by its bytes, not its name: a server may send a `.tar.gz` already decoded; `src/xz.js` and `src/bzip2.js` in a page and in Node alike); `strip` drops its first n directories (tar --strip-components: an npm tarball's `package/`), `integrity` checks its bytes (sha512-<base64>, as npm's registry gives it) | under `into` |
