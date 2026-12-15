@@ -6,7 +6,7 @@
 
 **An OASIS image stores no program. It is a recipe of a few kilobytes: the world the program needs (DOS, Linux or Win32), the machine, and layers fetched from where their authors published them: Debian's archive, idgames, Docker Hub, the demoscene's archives. The program runs as it was published, in a browser tab or in a terminal.**
 
-It is a Docker for the software of 1990 to 2010. The images are run by [MIRAGE](https://github.com/jfrelat-lab/mirage-x86), an x86 PC in plain JavaScript. C sources are compiled by [PRISM](https://github.com/jfrelat-lab/prism), a C compiler that runs in the page. No WebAssembly, no build step, no server beyond a static host and a small relay.
+It is a Docker for the PC's software, from the DOS games of the 1990s to Neverball (2014) and today's Python, PHP and Node.js. The images are run by [MIRAGE](https://github.com/jfrelat-lab/mirage-x86), an x86 PC in plain JavaScript. C sources are compiled by [PRISM](https://github.com/jfrelat-lab/prism), a C compiler that runs in the page. No WebAssembly, no build step, no server beyond a static host and a small relay.
 
 **Try it: [oasis-images.pages.dev](https://oasis-images.pages.dev)**: the images on shelves (games, the scene's intros, applications, systems and languages), each one click away, and any official image of Docker Hub.
 
