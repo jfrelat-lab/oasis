@@ -217,6 +217,7 @@ const runLink = (m) => {
       if (adds.length) q.set('add', adds.map((l) => l.file).join(','));
       return { href: `run.html?dos&${q}`, note: '' };
     }
+    return { href: `run.html?m=dos&run=${encodeURIComponent(m.name)}`, note: '' };   // its tree built in the page (a PRISM program's DOS .EXE among its files)
   }
   if (m.world === 'linux' || m.world === 'win32') return { href: `run.html?m=${m.world}&run=${encodeURIComponent(m.name)}`, note: '' };
   return null;
