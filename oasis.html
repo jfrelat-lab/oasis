@@ -215,10 +215,10 @@ const runLink = (m) => {
     if (zip && !/^https?:/.test(zip.zip)) {
       const q = new URLSearchParams({ zip: zip.zip, run: m.entry.run.replace(/\.(exe|com|bat)$/i, '') });
       if (adds.length) q.set('add', adds.map((l) => l.file).join(','));
-      return { href: `dos.html?${q}`, note: '' };
+      return { href: `run.html?dos&${q}`, note: '' };
     }
   }
-  if (m.world === 'linux' || m.world === 'win32') return { href: `machines.html?m=${m.world}&run=${encodeURIComponent(m.name)}`, note: '' };
+  if (m.world === 'linux' || m.world === 'win32') return { href: `run.html?m=${m.world}&run=${encodeURIComponent(m.name)}`, note: '' };
   return null;
 };
 const list = document.getElementById('shelves');
@@ -246,7 +246,7 @@ document.getElementById('kept').addEventListener('click', async (ev) => {
  * FROM DOCKER HUB: an image looked up through the relay (src/oasis-docker.js) -- its platform's manifest
  * (linux/amd64 for an official image, linux/386 for i386/), its config -- and shown before it runs: the
  * platform, its layers and their size, its command, user and working directory, the digest that pins it.
- * Run starts it on the Linux machine (machines.html?docker=).
+ * Run starts it on the Linux machine (run.html?docker=, MIRAGE's machines.html under OASIS's header).
  */
 const hubOut = document.getElementById('hubOut'), hubRef = document.getElementById('hubRef');
 const lookUp = async (raw) => {
@@ -256,7 +256,7 @@ const lookUp = async (raw) => {
     const { repo, ref, platform } = D.dockerRef(raw.trim() || 'alpine'), shown = D.dockerName(repo);
     const { config, digest, manifest } = await D.dockerPull(D.relayClient('oasis-fetch'), repo, ref, platform, (t) => { hubOut.innerHTML = `<p>${esc(t)}…</p>`; }, { withLayers: false });
     const e = D.dockerEntry(config), c = config.config || {}, total = manifest.layers.reduce((n, l) => n + (l.size || 0), 0);
-    const name = repo, run = `machines.html?m=linux&docker=${encodeURIComponent(`${shown}:${ref}`)}`;
+    const name = repo, run = `run.html?m=linux&docker=${encodeURIComponent(`${shown}:${ref}`)}`;
     history.replaceState(null, '', `?docker=${encodeURIComponent(`${shown}:${ref}`)}#docker`);
     const hub = repo.startsWith('library/') ? `https://hub.docker.com/_/${shown}` : `https://hub.docker.com/r/${repo}`;
     const rows = [
