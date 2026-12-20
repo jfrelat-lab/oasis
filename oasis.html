@@ -144,7 +144,7 @@
   <div class="stats" id="stats"></div>
   <div class="tools" id="images">
     <input id="q" type="search" placeholder="Search: doom, intro, python, OpenGL…" aria-label="Search the images" autocomplete="off" spellcheck="false">
-    <div class="chips" role="group" aria-label="World"><button class="chip" type="button" data-world="" aria-pressed="true">All</button><button class="chip" type="button" data-world="dos" aria-pressed="false">DOS</button><button class="chip" type="button" data-world="linux" aria-pressed="false">Linux</button><button class="chip" type="button" data-world="win32" aria-pressed="false">Win32</button><button class="chip" type="button" id="soundOnly" aria-pressed="false">🔊 with sound</button></div>
+    <div class="chips" role="group" aria-label="World"><button class="chip" type="button" data-world="" aria-pressed="true">All</button><button class="chip" type="button" data-world="dos" aria-pressed="false">DOS</button><button class="chip" type="button" data-world="linux" aria-pressed="false">Linux</button><button class="chip" type="button" data-world="win32" aria-pressed="false">Win32</button><button class="chip" type="button" data-world="pc" aria-pressed="false">PC</button><button class="chip" type="button" id="soundOnly" aria-pressed="false">🔊 with sound</button></div>
     <span class="count" id="count"></span>
   </div>
   <section class="kept" id="kept" hidden>
@@ -219,7 +219,7 @@ const runLink = (m) => {
     }
     return { href: `run.html?m=dos&run=${encodeURIComponent(m.name)}`, note: '' };   // its tree built in the page (a PRISM program's DOS .EXE among its files)
   }
-  if (m.world === 'linux' || m.world === 'win32') return { href: `run.html?m=${m.world}&run=${encodeURIComponent(m.name)}`, note: '' };
+  if (m.world === 'linux' || m.world === 'win32' || m.world === 'pc') return { href: `run.html?m=${m.world}&run=${encodeURIComponent(m.name)}`, note: '' };
   return null;
 };
 const list = document.getElementById('shelves');
@@ -306,6 +306,7 @@ try {
     const repo = m.name.split(':')[0], siblings = m.name.includes(':') ? images.filter((x) => x !== m && x.name.split(':')[0] === repo) : [];
     const kinds = [...new Set(withComponents(m.layers).map((l) => layer(l)[0]))];
     recipes.set(m.name, `<table>${rows}</table>
+        ${m.boot ? `<p class="entry">boot: ${Object.entries(m.boot).map(([k, v]) => `${esc(k)} <code>${esc(v)}</code>`).join(' · ')}${m.world === 'pc' && own.length ? ' · its layers on D:' : ''}</p>` : ''}
         <p class="entry">entry: <code>${esc([e.run, ...(e.args || [])].join(' '))}</code>${e.cwd ? ` in <code>${esc(e.cwd)}</code>` : ''}${e.console ? ' on the console (tty1)' : ''}${e.env ? ` · env <code>${esc(Object.entries(e.env).map(([k, v]) => k + '=' + v).join(' '))}</code>` : ''}</p>
         <p class="entry">machine: <code>${esc((m.machine && m.machine.cpu) || '')} · ${esc((m.machine && m.machine.mem) || 16)} MB</code> · output <code>${esc(m.output)}</code></p>
         ${siblings.length ? `<p class="entry">other tags: ${siblings.map((x) => `<a href="#${esc(x.name)}">${esc(x.name)}</a>`).join(' · ')}</p>` : ''}
@@ -332,7 +333,7 @@ try {
   if (location.hash) { const h = decodeURIComponent(location.hash.slice(1)); document.getElementById(RENAMED[h] || h)?.scrollIntoView(); }   // an image renamed: an old link still finds it
   // THE WORLDS and THE FIGURES, from the manifests themselves.
   const nWorld = (w) => images.filter((m) => m.world === w).length;
-  const WORLDS = [['dos', 'DOS', 'Games and demos on a DOS written in JavaScript, with its BIOS, XMS and DPMI.'], ['linux', 'Linux', 'Debian\'s packages, Docker Hub\'s images, BusyBox, X11 and SVGAlib: Linux system calls in JavaScript, no kernel.'], ['win32', 'Win32', 'The Win32 API in JavaScript: games and the demoscene\'s intros, their OpenGL and Direct3D on WebGL2.']];
+  const WORLDS = [['dos', 'DOS', 'Games and demos on a DOS written in JavaScript, with its BIOS, XMS and DPMI.'], ['linux', 'Linux', 'Debian\'s packages, Docker Hub\'s images, BusyBox, X11 and SVGAlib: Linux system calls in JavaScript, no kernel.'], ['win32', 'Win32', 'The Win32 API in JavaScript: games and the demoscene\'s intros, their OpenGL and Direct3D on WebGL2.'], ['pc', 'PC', 'A real system booted from its own disk on MIRAGE\'s PC, FreeDOS first; the image\'s layers a second disk, D:.']];
   document.getElementById('worlds').innerHTML = WORLDS.map(([w, n, d]) => `<button class="world" type="button" data-go="${w}"><b>${n} · ${nWorld(w)}</b><span>${d}</span></button>`).join('');
   const hosts = new Set(images.flatMap((m) => withComponents(m.layers).map((l) => l.deb || l.tar || l.zip || l.gz || l.file || l.busybox || '').filter((u) => /^https?:/.test(u)).map((u) => new URL(u).hostname)));
   if (images.some((m) => withComponents(m.layers).some((l) => l.docker))) hosts.add('hub.docker.com');

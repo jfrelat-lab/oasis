@@ -13,6 +13,7 @@
 
     run.html?m=linux&run=<image>      run.html?m=linux&docker=<repo:tag>
     run.html?m=win32&run=<image>      run.html?m=dos&run=<image>   (a DOS image built in the page)
+    run.html?m=pc&run=<image>         (a system booted on MIRAGE's PC, its layers a second disk)
     run.html?dos&zip=<archive>&run=<program>[&add=<files>]   (an archive of the repository's, in the DOS player)
 
   Only these parameters go through, to the same site's pages.
@@ -45,7 +46,7 @@
   const p = new URLSearchParams(location.search), q = new URLSearchParams();
   const dos = p.has('dos');
   for (const k of dos ? ['zip', 'run', 'add'] : ['m', 'run', 'docker']) if (p.get(k)) q.set(k, p.get(k));
-  if (!dos && !['linux', 'win32', 'dos'].includes(q.get('m'))) q.set('m', 'linux');
+  if (!dos && !['linux', 'win32', 'dos', 'pc'].includes(q.get('m'))) q.set('m', 'linux');
   q.set('embed', '');
   const name = q.get('run') || q.get('docker') || q.get('zip') || '';
   document.getElementById('what').textContent = name;
