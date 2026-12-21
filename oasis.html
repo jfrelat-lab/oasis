@@ -365,7 +365,11 @@ try {
   });
   // THE FILTERS: a world, sound, and the words typed, all at once; an empty shelf hides.
   const chips = [...document.querySelectorAll('.chip[data-world]')], snd = document.getElementById('soundOnly'), q = document.getElementById('q'), count = document.getElementById('count');
-  let world = '';
+  // ?world=pc (or dos, linux, win32): the catalogue opened on one world, as MIRAGE's home page links it; the chip
+  // chosen later keeps the address in step, so the link shown is the shelf seen.
+  const asked = new URLSearchParams(location.search).get('world') || '';
+  let world = chips.some((c) => c.dataset.world === asked) ? asked : '';
+  const keepWorld = () => { const u = new URL(location.href); if (world) u.searchParams.set('world', world); else u.searchParams.delete('world'); history.replaceState(null, '', u); };
   const show = () => {
     const words = q.value.toLowerCase().split(/\s+/).filter(Boolean), sound = snd.getAttribute('aria-pressed') === 'true';
     let n = 0;
@@ -377,11 +381,12 @@ try {
     count.textContent = `${n} of ${images.length} images`;
     chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.world === world)));
   };
-  chips.forEach((c) => c.addEventListener('click', () => { world = c.dataset.world; show(); }));
+  chips.forEach((c) => c.addEventListener('click', () => { world = c.dataset.world; keepWorld(); show(); }));
   snd.addEventListener('click', () => { snd.setAttribute('aria-pressed', String(snd.getAttribute('aria-pressed') !== 'true')); show(); });
   q.addEventListener('input', show);
-  document.getElementById('worlds').addEventListener('click', (ev) => { const b = ev.target.closest('[data-go]'); if (!b) return; world = b.dataset.go; show(); document.getElementById('images').scrollIntoView({ behavior: 'smooth' }); });
+  document.getElementById('worlds').addEventListener('click', (ev) => { const b = ev.target.closest('[data-go]'); if (!b) return; world = b.dataset.go; keepWorld(); show(); document.getElementById('images').scrollIntoView({ behavior: 'smooth' }); });
   show();
+  if (world) document.getElementById('images').scrollIntoView();
   // THE PICTURE beside the title: images with a picture, sound and a Run, one after another; a click runs the one shown.
   const reel = images.filter((m) => m.thumb && m.sound && runLink(m));
   if (reel.length) {
