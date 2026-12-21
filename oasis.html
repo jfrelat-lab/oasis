@@ -227,7 +227,8 @@ const size = (n) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(0
 const { keptHomes, forgetHome } = await import('./src/oasis-web.js'), { homeName } = await import('./src/oasis-home.js');
 let kept = new Map();
 /*
- * YOUR FILES: the home directories this browser keeps (src/oasis-home.js, saved by the Machines page),
+ * YOUR FILES: the home directories this browser keeps (src/oasis-home.js) and the sectors a PC image's guest
+ * wrote on its disks (src/disk-keep.js), both saved by the Machines page under the image's "home:" key,
  * each forgotten on its own -- the image then starts as its recipe has it.
  */
 const showKept = async () => {
@@ -318,7 +319,7 @@ try {
       ${m.thumb ? `<img src="${esc(m.thumb)}" alt="" loading="lazy">` : `<div class="card-title"><b>${esc(short)}</b><span>${esc([m.author, m.year].filter(Boolean).join(', '))}</span></div>`}
       <div class="body">
         <div class="title">${esc(m.title)}</div>
-        <p class="by">${[m.author, m.year, m.world].filter(Boolean).map(esc).join(' · ')}${m.sound ? '<span class="snd">🔊 sound</span>' : ''}${kept.has(homeName(m)) ? ` <span class="badge home" data-home="${esc(homeName(m))}" title="files its programs wrote in its home directory, kept in this browser">your files · ${size(kept.get(homeName(m)))}</span>` : ''}</p>
+        <p class="by">${[m.author, m.year, m.world].filter(Boolean).map(esc).join(' · ')}${m.sound ? '<span class="snd">🔊 sound</span>' : ''}${kept.has(homeName(m)) ? ` <span class="badge home" data-home="${esc(homeName(m))}" title="what its programs wrote -- in its home directory, or on its PC's disks -- kept in this browser">your files · ${size(kept.get(homeName(m)))}</span>` : ''}</p>
         ${m.notes ? `<p class="notes">${esc(m.notes)}</p>` : '<p class="notes"></p>'}
         <div class="tags">${tags.map((k) => `<span class="tag">${esc(k)}</span>`).join('')}</div>
         <div class="actions">
