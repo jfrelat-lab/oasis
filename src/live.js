@@ -117,6 +117,142 @@ h1 { color: #646cff; }
   "devDependencies": { "vite": "^7.0.0" }
 }
 ` } },
+  'c/hello': { image: 'linux/gcc-1997', run: 'gcc -O2 -Wall -o hello hello.c -lm && ./hello', files: { 'hello.c': `/* C, compiled by the gcc of 1997 (2.7.2, Debian 1.3) inside the page. */
+#include <stdio.h>
+
+int main(void)
+{
+    int i;
+    unsigned long a = 0, b = 1, t;
+
+    printf("Hello from gcc %s, built %s\\n", __VERSION__, __DATE__);
+    for (i = 0; i < 12; i++) {
+        printf("%lu ", a);
+        t = a + b; a = b; b = t;
+    }
+    printf("\\n");
+    return 0;
+}
+` } },
+  'c/mandelbrot': { image: 'linux/gcc-1997', run: 'gcc -O2 -Wall -o mandel mandel.c -lm && ./mandel', files: { 'mandel.c': `/* The Mandelbrot set in the terminal's colours: change the centre or the zoom, and Run again. */
+#include <stdio.h>
+
+#define COLS 76
+#define ROWS 30
+#define DEPTH 200
+
+int main(void)
+{
+    double cx = -0.7, cy = 0.0, zoom = 1.0;       /* then try -0.7436, 0.1318, 40.0 */
+    int row, col, n;
+
+    for (row = 0; row < ROWS; row++) {
+        for (col = 0; col < COLS; col++) {
+            double x0 = cx + (col - COLS / 2) * 3.0 / COLS / zoom;
+            double y0 = cy + (row - ROWS / 2) * 2.4 / ROWS / zoom;
+            double x = 0, y = 0, t;
+
+            for (n = 0; n < DEPTH && x * x + y * y < 4.0; n++) {
+                t = x * x - y * y + x0;
+                y = 2 * x * y + y0;
+                x = t;
+            }
+            printf("\\033[4%dm ", n == DEPTH ? 0 : 1 + n % 6);
+        }
+        printf("\\033[0m\\n");
+    }
+    return 0;
+}
+` } },
+  'c/make': { image: 'linux/gcc-1997', run: 'make', files: {
+    'main.c': `/* Several files and a Makefile: make compiles only what changed. */
+#include <stdio.h>
+#include "words.h"
+
+int main(void)
+{
+    struct words w;
+    int i;
+
+    words_init(&w);
+    words_add(&w, "the quick brown fox jumps over the lazy dog and the fox runs over the hill");
+    words_sort(&w);
+    for (i = 0; i < w.n; i++)
+        printf("%3d  %s\\n", w.count[i], w.word[i]);
+    return 0;
+}
+`,
+    'words.c': `#include <string.h>
+#include "words.h"
+
+void words_init(struct words *w) { w->n = 0; }
+
+static void add(struct words *w, const char *s, int len)
+{
+    int i;
+
+    if (len >= MAX_LEN) len = MAX_LEN - 1;
+    for (i = 0; i < w->n; i++)
+        if (strncmp(w->word[i], s, len) == 0 && w->word[i][len] == 0) { w->count[i]++; return; }
+    if (w->n == MAX_WORDS) return;
+    memcpy(w->word[w->n], s, len);
+    w->word[w->n][len] = 0;
+    w->count[w->n++] = 1;
+}
+
+void words_add(struct words *w, const char *text)
+{
+    while (*text) {
+        int len = strcspn(text, " ");
+        if (len) add(w, text, len);
+        text += len;
+        if (*text) text++;
+    }
+}
+
+/* The most frequent first, then by name. */
+void words_sort(struct words *w)
+{
+    int i, j, c;
+    char t[MAX_LEN];
+
+    for (i = 1; i < w->n; i++)
+        for (j = i; j > 0 && (w->count[j] > w->count[j - 1]
+             || (w->count[j] == w->count[j - 1] && strcmp(w->word[j], w->word[j - 1]) < 0)); j--) {
+            c = w->count[j]; w->count[j] = w->count[j - 1]; w->count[j - 1] = c;
+            strcpy(t, w->word[j]); strcpy(w->word[j], w->word[j - 1]); strcpy(w->word[j - 1], t);
+        }
+}
+`,
+    'words.h': `/* words.h -- words and how often each was seen. */
+#define MAX_WORDS 64
+#define MAX_LEN 24
+
+struct words {
+    int n;
+    int count[MAX_WORDS];
+    char word[MAX_WORDS][MAX_LEN];
+};
+
+void words_init(struct words *w);
+void words_add(struct words *w, const char *text);
+void words_sort(struct words *w);
+`,
+    'Makefile': `CC = gcc
+CFLAGS = -O2 -Wall
+OBJS = main.o words.o
+
+run: words
+	./words
+
+words: $(OBJS)
+	$(CC) -o $@ $(OBJS)
+
+$(OBJS): words.h
+
+clean:
+	rm -f words $(OBJS)
+` } },
 };
 
 const STORE = 'oasis-live:files';
@@ -156,7 +292,7 @@ function mainFile(f = files.files) {
     if (typeof pkg.main === 'string') cands.push(norm(pkg.main), norm(pkg.main) + '.js', norm(pkg.main) + '/index.js');
   }
   for (const d of ['', 'src/']) for (const b of ['index', 'main', 'app', 'server']) for (const e of ['.js', '.mjs', '.ts']) cands.push(d + b + e);
-  cands.push('index.html');
+  cands.push('index.html', 'main.c');
   return cands.find((n) => n in f) || null;
 }
 function openDefault() {
@@ -335,11 +471,19 @@ function depsKey() {
  * a package.json's dev script (`npm run dev`), else its start script (`npm start`), else the first runnable file.
  */
 const RUNNER = (n) => (/\.(m?js|cjs)$/.test(n) ? 'node' : /\.py$/.test(n) ? 'python3' : /\.sh$/.test(n) ? 'sh' : null);
+/** A C program's command: make where there is a Makefile, else every .c of the directory compiled and the result run. */
+function cCommand(names) {
+  const c = names.filter((n) => /^[^/]+\.c$/.test(n));
+  if (names.some((n) => /^(GNU)?[Mm]akefile$/.test(n))) return 'make';
+  if (!c.length) return '';
+  const out = (c.includes('main.c') ? 'main.c' : c[0]).slice(0, -2);
+  return `gcc -O2 -Wall -o ${out} ${c.join(' ')} -lm && ./${out}`;
+}
 function defaultCommand() {
   // As StackBlitz: a dev script first (Vite, Next), then start.
   try { const sc = JSON.parse(files.files['package.json'] || 'null')?.scripts || {}; if (sc.dev) return 'npm run dev'; if (sc.start) return 'npm start'; } catch { /* not JSON yet */ }
   const f = Object.keys(files.files).find((n) => RUNNER(n));
-  return f ? `${RUNNER(f)} ${f}` : '';
+  return f ? `${RUNNER(f)} ${f}` : cCommand(Object.keys(files.files));
 }
 /** The machine's image: npm's for node's examples (MIRAGE's node, npm beside it: one machine for both), else the example's. */
 const imageFor = () => (files.image === 'linux/oasis-node' ? 'linux/oasis-npm-11.20' : files.image);

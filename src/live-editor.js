@@ -2,7 +2,7 @@
 // (vendor/prism/web/live), with a gutter of line numbers and what an editor's hands expect -- the
 // indent kept on Enter, Tab and Shift+Tab on the selected lines, Ctrl+/ to comment them, a closing
 // bracket or quote typed over. The colours come from one pass of a small lexer per language
-// (JavaScript, Python, JSON, HTML, shell); they are for reading, not for parsing.
+// (JavaScript, Python, C, JSON, HTML, shell); they are for reading, not for parsing.
 
 const esc = (s) => s.replace(/[&<>]/g, (c) => (c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;'));
 const JS_WORDS = new Set(('var let const function return if else for while do switch case default break continue new typeof instanceof in of this '
@@ -10,16 +10,19 @@ const JS_WORDS = new Set(('var let const function return if else for while do sw
 const PY_WORDS = new Set(('def class return if elif else for while in not and or is None True False import from as with try except finally raise '
   + 'pass break continue lambda yield global nonlocal assert del async await print self').split(' '));
 const SH_WORDS = new Set('if then else elif fi for in do done while case esac function export echo cd exit return local'.split(' '));
+const C_WORDS = new Set(('auto break case char const continue default do double else enum extern float for goto if int long register return short signed '
+  + 'sizeof static struct switch typedef union unsigned void volatile while include define undef ifdef ifndef endif elif').split(' '));
 const LANG = {
   // comment | string | number | word -- a regular expression literal taken for a division is coloured as one, which is harmless.
   js: { re: /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?|`(?:[^`\\]|\\[\s\S])*`?)|(\b(?:0[xX][\da-fA-F_]+n?|\d[\d_]*(?:\.\d+)?(?:[eE][-+]?\d+)?n?)\b)|([A-Za-z_$][\w$]*)/g, words: JS_WORDS, comment: '//' },
   py: { re: /(#[^\n]*)|([rbfRBF]{0,2}(?:"""[\s\S]*?(?:"""|$)|'''[\s\S]*?(?:'''|$)|"(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?))|(\b(?:0[xX][\da-fA-F_]+|\d[\d_]*(?:\.\d+)?(?:[eE][-+]?\d+)?j?)\b)|([A-Za-z_][\w]*)/g, words: PY_WORDS, comment: '#' },
+  c: { re: /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?)|(\b(?:0[xX][\da-fA-F]+|\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)[uUlLfF]*\b)|([A-Za-z_]\w*)/g, words: C_WORDS, comment: '//' },
   json: { re: /()("(?:[^"\\\n]|\\.)*"?)|(-?\b\d+(?:\.\d+)?(?:[eE][-+]?\d+)?\b)|(\b(?:true|false|null)\b)/g, words: new Set(['true', 'false', 'null']), comment: '' },
   sh: { re: /(#[^\n]*)|("(?:[^"\\]|\\.)*"?|'[^']*'?)|(\b\d+\b)|([A-Za-z_][\w-]*)/g, words: SH_WORDS, comment: '#' },
   html: { re: /(<!--[\s\S]*?-->)|("[^"\n]*"?|'[^'\n]*'?)|()(<\/?[A-Za-z][\w-]*|\/?>)/g, words: null, comment: '' },
 };
-export const langOf = (name) => (/\.(m?js|cjs|ts|jsx|tsx)$/i.test(name) ? 'js' : /\.py$/i.test(name) ? 'py' : /\.json$/i.test(name) ? 'json'
-  : /\.(html?|xml|svg)$/i.test(name) ? 'html' : /\.(sh|bash)$|^Dockerfile$/i.test(name) ? 'sh' : null);
+export const langOf = (name) => (/\.(m?js|cjs|ts|jsx|tsx)$/i.test(name) ? 'js' : /\.py$/i.test(name) ? 'py' : /\.json$/i.test(name) ? 'json' : /\.[ch]$/i.test(name) ? 'c'
+  : /\.(html?|xml|svg)$/i.test(name) ? 'html' : /\.(sh|bash)$|^(Dockerfile|Makefile)$/i.test(name) ? 'sh' : null);
 
 export function colour(text, lang) {
   const L = LANG[lang];

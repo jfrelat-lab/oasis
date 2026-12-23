@@ -28,6 +28,13 @@ check('src/oasis-layers.js loads MIRAGE\'s kernel through the overlay', ov.stdou
 if (!process.argv.includes('--offline')) {
   const run = oasis('run', 'linux/docker-busybox', '--terminal', '-c', 'echo hello from $(uname -sm)');
   check('linux/docker-busybox runs a command', /hello from Linux i686/.test(run.stdout), (run.stdout + run.stderr).trim().split('\n').slice(-3).join(' | '));
+  // OASIS Live's C examples, compiled and run by their image as the page does it: gcc says nothing, the program its lines.
+  const src = readFileSync(join(ROOT, 'src', 'live.js'), 'utf8'), from = src.indexOf('export const EXAMPLES = ') + 24;
+  const examples = Object.entries(new Function(`return ${src.slice(from, src.indexOf('\n};\n\nconst STORE', from) + 2)}`)()).filter(([k]) => k.startsWith('c/'));
+  const put = (f) => Object.entries(f).map(([n, t]) => `echo ${Buffer.from(t).toString('base64')} | busybox base64 -d > ${n}`).join('; ');
+  const cc = oasis('run', 'linux/gcc-1997', '--terminal', '-c', examples.map(([k, e]) => `mkdir -p /tmp/${k}; cd /tmp/${k}; ${put(e.files)}; ${e.run}; echo "${k}: $?"`).join('; ')), out = cc.stdout.replace(/\r/g, '');
+  check(`OASIS Live's C examples (${examples.length}) compile and run`, examples.length === 3 && examples.every(([k]) => out.includes(`${k}: 0`)) && /21 34 55 89/.test(out) && /^ +4 {2}the$/m.test(out) && !/warning|error/i.test(out + cc.stderr),
+    (out + cc.stderr).trim().split('\n').filter((l) => !l.includes('\x1b')).slice(-6).join(' | '));
 }
 console.log(failed ? `${failed} failed` : 'all passed');
 process.exitCode = failed ? 1 : 0;
