@@ -46,7 +46,7 @@
   const p = new URLSearchParams(location.search), q = new URLSearchParams();
   const dos = p.has('dos');
   for (const k of dos ? ['zip', 'run', 'add'] : ['m', 'run', 'docker']) if (p.get(k)) q.set(k, p.get(k));
-  if (!dos && !['linux', 'win32', 'dos', 'pc'].includes(q.get('m'))) q.set('m', 'linux');
+  if (!dos && !['linux', 'win32', 'android', 'dos', 'pc'].includes(q.get('m'))) q.set('m', 'linux');
   q.set('embed', '');
   const name = q.get('run') || q.get('docker') || q.get('zip') || '';
   document.getElementById('what').textContent = name;
