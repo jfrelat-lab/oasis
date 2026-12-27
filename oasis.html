@@ -127,7 +127,7 @@
 <body>
 <header class="site">
   <a class="logo" href="./" title="OASIS — home">▚ OASIS<small>images for the browser</small></a>
-  <nav class="site" aria-label="Site"><a href="./" aria-current="page">Images</a><a href="oasis-live.html">Live</a><a href="machines.html">Machines</a><a href="https://github.com/jfrelat-lab/oasis/blob/main/docs/OASIS.md">Format</a><a href="https://github.com/jfrelat-lab/oasis-images">Hub</a><a href="https://github.com/jfrelat-lab/oasis">Source</a><a href="https://mirage-x86.pages.dev/">MIRAGE</a><a class="star" href="https://github.com/jfrelat-lab/oasis" title="OASIS on GitHub: a star helps others find it">★ Star on GitHub</a></nav>
+  <nav class="site" aria-label="Site"><a href="./" aria-current="page">Images</a><a href="oasis-live.html">Live</a><a href="machines.html">Machines</a><a href="https://github.com/jfrelat-lab/oasis/blob/main/docs/OASIS.md">Format</a><a href="https://github.com/jfrelat-lab/oasis-images">Hub</a><a href="https://github.com/jfrelat-lab/oasis">Source</a><a href="https://github.com/jfrelat-lab/mirage-x86">MIRAGE</a><a class="star" href="https://github.com/jfrelat-lab/oasis" title="OASIS on GitHub: a star helps others find it">★ Star on GitHub</a></nav>
 </header>
 <main>
   <div class="hero">
@@ -171,6 +171,13 @@
       On a computer: <code>node tools/oasis.mjs import docker://alpine</code>.</p>
     <div id="hubOut"></div>
   </section>
+  <section id="systems" style="scroll-margin-top: 110px" hidden>
+    <h2 class="sec">Systems from your own disk</h2>
+    <p class="lede">Whole systems MIRAGE's PC has taken to their desktop. Their disks are not ours to share, so there is no image to run:
+      each picture is a frame MIRAGE drew, and its button opens the PC set up for that system. Bring your own copy; nothing is uploaded.</p>
+    <div class="grid" id="gallery"></div>
+    <p class="lede"><small>Screenshots of Microsoft products used with permission from Microsoft. Windows is a trademark of the Microsoft group of companies; OASIS is not affiliated with or endorsed by Microsoft.</small></p>
+  </section>
   <h2 class="sec">On a computer</h2>
   <p class="lede">The same images, from a terminal: <a href="https://github.com/jfrelat-lab/oasis">jfrelat-lab/oasis</a> beside <a href="https://github.com/jfrelat-lab/oasis-images">jfrelat-lab/oasis-images</a>, Node 26, nothing else.</p>
   <pre class="cmd"><b>node tools/oasis.mjs serve --open</b>          every image, in the Machines page, at home
@@ -179,7 +186,7 @@
 <b>node tools/oasis.mjs pull</b> linux/doom-1994       fetch its layers into ~/.cache/oasis</pre>
   <h2 class="sec">The engines</h2>
   <div class="engines">
-    <a class="engine" href="https://mirage-x86.pages.dev/"><b>MIRAGE</b><span>An x86 PC in plain JavaScript: DOS, Linux system calls and Win32 answered in JavaScript, the code recompiled for the browser's JIT. Runs every binary layer.</span></a>
+    <a class="engine" href="https://github.com/jfrelat-lab/mirage-x86"><b>MIRAGE</b><span>An x86 PC in plain JavaScript: DOS, Linux system calls and Win32 answered in JavaScript, the code recompiled for the browser's JIT. Runs every binary layer.</span></a>
     <a class="engine" href="https://prism-compiler.pages.dev/"><b>PRISM</b><span>A C and C++ compiler that runs in the page. Builds an image's <code>prism</code> layers from their source, in the page or ahead of time.</span></a>
   </div>
 </main>
@@ -226,6 +233,17 @@ const runLink = (m) => {
   return null;
 };
 const list = document.getElementById('shelves');
+// SYSTEMS FROM THE VISITOR'S OWN DISK: MIRAGE's gallery (examples/gallery.json), a picture and the PC set up for each; not images, so outside the filters.
+fetch('examples/gallery.json').then((r) => r.json()).then((all) => {
+  document.getElementById('gallery').innerHTML = all.sort((a, b) => b.year - a.year).map((g) => {
+    const href = esc(`boot.html?${new URLSearchParams({ cpu: g.cpu, mem: g.mem, pci: g.pci ? '1' : '0', for: g.title })}`);
+    return `<section class="image"><a class="pic" href="${href}" aria-label="Boot your copy of ${esc(g.title)}"><img src="${esc(g.thumb)}" alt="" loading="lazy"></a>
+      <div class="body"><div class="title">${esc(g.title)}</div><p class="by">${esc(g.vendor)} · ${esc(g.year)}</p><p class="notes">${esc(g.blurb)}</p>
+        <div class="actions"><a class="btn ghost" href="${href}">Boot your copy</a></div></div></section>`;
+  }).join('');
+  const s = document.getElementById('systems'); s.hidden = false;
+  if (location.hash === '#systems') s.scrollIntoView();
+}).catch(() => {});
 const size = (n) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1048576).toFixed(1)} MB`);
 const { keptHomes, forgetHome } = await import('./src/oasis-web.js'), { homeName } = await import('./src/oasis-home.js');
 let kept = new Map();
