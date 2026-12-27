@@ -20,6 +20,12 @@ check(`the hub's manifests list (${names.length})`, list.status === 0 && names.l
 let bad = [];
 for (const n of names) { const r = oasis('inspect', n); if (r.status !== 0) bad.push(`${n}: ${r.stderr.trim().split('\n')[0]}`); }
 check('every manifest reads', bad.length === 0, bad.slice(0, 5).join('\n     '));
+// The shelves, the filters and the search go by the tags: each image has some, one spelling for each.
+const tagged = JSON.parse(readFileSync(join(HUB, 'oasis', 'index.json'), 'utf8')), all = [].concat(tagged.images || tagged), spelt = new Map();
+const untagged = all.filter((m) => !(m.tags || []).length).map((m) => m.name);
+for (const t of all.flatMap((m) => m.tags || [])) { const k = t.toLowerCase().replace(/[\s-]/g, ''); if (!spelt.has(k)) spelt.set(k, new Set()); spelt.get(k).add(t); }
+const twice = [...spelt.values()].filter((x) => x.size > 1).map((x) => [...x].join(' / '));
+check('every image has tags, each tag one spelling', !untagged.length && !twice.length, [...untagged, ...twice].join(', '));
 const before = readFileSync(join(HUB, 'oasis', 'index.json'), 'utf8'), idx = oasis('index', '--check');
 check('oasis/index.json is the public index', idx.status === 0, idx.stderr.trim());
 check('index --check writes nothing', readFileSync(join(HUB, 'oasis', 'index.json'), 'utf8') === before, 'the hub\'s oasis/index.json changed: git -C <hub> checkout oasis/index.json');

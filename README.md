@@ -4,11 +4,11 @@
 
 ### The software of the period PC, as recipes, run in your browser tab.
 
-**An OASIS image stores no program. It is a recipe of a few kilobytes: the world the program needs (DOS, Linux or Win32), the machine, and layers fetched from where their authors published them: Debian's archive, idgames, Docker Hub, the demoscene's archives. The program runs as it was published, in a browser tab or in a terminal.**
+**An OASIS image stores no program. It is a recipe of a few kilobytes: the world the program needs (DOS, Linux, Win32, Android, or a whole PC to boot), the machine, and layers fetched from where their authors published them: Debian's archive, idgames, Docker Hub, the demoscene's archives. The program runs as it was published, in a browser tab or in a terminal.**
 
-It is a Docker for the PC's software, from the DOS games of the 1990s to Neverball (2014) and today's Python, PHP and Node.js. The images are run by [MIRAGE](https://github.com/jfrelat-lab/mirage-x86), an x86 PC in plain JavaScript. C sources are compiled by [PRISM](https://github.com/jfrelat-lab/prism), a C compiler that runs in the page. No WebAssembly, no build step, no server beyond a static host and a small relay.
+It is a Docker for the PC's software, from the DOS games of the 1990s to GIMP, OpenTTD, an Android game and today's Python, PHP and Node.js. The images are run by [MIRAGE](https://github.com/jfrelat-lab/mirage-x86), an x86 PC in plain JavaScript. C sources are compiled by [PRISM](https://github.com/jfrelat-lab/prism), a C compiler that runs in the page. No WebAssembly, no build step, no server beyond a static host and a small relay.
 
-**Try it: [oasis-images.pages.dev](https://oasis-images.pages.dev)**: the images on shelves (games, the scene's intros, applications, systems and languages), each one click away, and any official image of Docker Hub.
+**Try it: [oasis-images.pages.dev](https://oasis-images.pages.dev)**: the images on shelves (games, the scene's intros, applications, systems and languages), filtered by world, kind, sound or a word, each one click away, and any official image of Docker Hub.
 
 <table>
 <tr>
@@ -32,7 +32,7 @@ It is a Docker for the PC's software, from the DOS games of the 1990s to Neverba
 
 ```
  manifest ─▶ layers fetched from their publishers ─▶ a file tree ─▶ MIRAGE (x86) · PRISM (C) ─▶ your tab
-            (checked against their integrity, cached)               (DOS, Linux, Win32 in JavaScript)
+            (checked against their integrity, cached)               (DOS, Linux, Win32, Android in JavaScript)
 ```
 
 ## An image
@@ -62,9 +62,11 @@ The format, every layer kind and the rules a manifest follows are in [docs/OASIS
 
 | World | Reaches |
 |---|---|
-| Linux | Debian 1.3 to 12, XFree86 3.3 and its clients, DOOM and Quake on SVGAlib and X11, Mesa, Blender 2.49, the scene's Linux intros, Python for WASI, Node.js, npm and TypeScript, Docker Hub's images |
-| Win32 | WinQuake, GLQuake, Quake II, Jazz Jackrabbit 2, Abuse, OpenTyrian; the scene's 4K and 1K intros of 2007–2017 on OpenGL and Direct3D 9 |
-| DOS | games and demos, with EMS, XMS and DOS extenders |
+| Linux | Debian 1.3 to 12, XFree86 3.3 and its clients; DOOM and Quake on SVGAlib and X11, Frozen Bubble, SuperTux, The Battle for Wesnoth, OpenTTD, Warzone 2100, OpenArena, Neverball, SuperTuxKart, Freeciv; GIMP 1.2, Blender 2.49, Mesa; the scene's Linux intros; Python for WASI, PHP, Node.js, npm and TypeScript, Docker Hub's images |
+| Win32 | WinQuake, GLQuake, Quake II, Jazz Jackrabbit 2, Abuse, OpenTyrian, Craft; the scene's 1K to 64K intros and demos of 2000–2017 on OpenGL and Direct3D 8 and 9, and a 64-bit one of 2026 |
+| DOS | games, with EMS, XMS and DOS extenders |
+| PC | systems booted whole: FreeDOS, MIRAGE's own Linux, Buildroot, KolibriOS, ETH Oberon; boot sectors: TetrOS, BootChess, BASIC, Forth and LISP |
+| Android | Tux Rider: an application's own package, with no Android |
 
 The images are in [jfrelat-lab/oasis-images](https://github.com/jfrelat-lab/oasis-images), the hub. A new image is a pull request there.
 
@@ -96,7 +98,7 @@ OASIS's files are laid over MIRAGE's ([tools/overlay.mjs](tools/overlay.mjs)): a
 ## How it is tested
 
 [tools/test.mjs](tools/test.mjs) runs on every push and when the hub changes:
-- every manifest of the hub reads as `oasis` reads it;
+- every manifest of the hub reads as `oasis` reads it, and has its tags;
 - the committed index is the public one;
 - the overlay loads MIRAGE's kernel;
 - BusyBox, pulled from Docker Hub, runs a command.

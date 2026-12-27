@@ -132,8 +132,8 @@
   <div class="hero">
     <div>
       <h1>The software of the period PC, as recipes, run in your browser.</h1>
-      <p class="lede">An OASIS image stores no program. It is a recipe: the world the program needs (DOS, Linux or
-        Win32, answered in JavaScript), the machine, and layers fetched from where their authors published them —
+      <p class="lede">An OASIS image stores no program. It is a recipe: the world the program needs (DOS, Linux,
+        Win32 or Android, answered in JavaScript, or a whole PC to boot), the machine, and layers fetched from where their authors published them —
         Debian's archive, idgames, Docker Hub, the demoscene's archives. The program runs as it was published.</p>
       <pre class="flow">manifest → layers from their publishers → <b>MIRAGE</b> (x86) · <b>PRISM</b> (C) → this tab</pre>
       <div class="cta"><a class="btn" id="heroGo" href="#images">▶ Run the one shown</a><a class="btn ghost" href="#images">Browse the images</a><a class="btn ghost" href="#docker">From Docker Hub</a></div>
@@ -144,7 +144,9 @@
   <div class="stats" id="stats"></div>
   <div class="tools" id="images">
     <input id="q" type="search" placeholder="Search: doom, intro, python, OpenGL…" aria-label="Search the images" autocomplete="off" spellcheck="false">
-    <div class="chips" role="group" aria-label="World"><button class="chip" type="button" data-world="" aria-pressed="true">All</button><button class="chip" type="button" data-world="dos" aria-pressed="false">DOS</button><button class="chip" type="button" data-world="linux" aria-pressed="false">Linux</button><button class="chip" type="button" data-world="win32" aria-pressed="false">Win32</button><button class="chip" type="button" data-world="pc" aria-pressed="false">PC</button><button class="chip" type="button" id="soundOnly" aria-pressed="false">🔊 with sound</button></div>
+    <div class="chips" role="group" aria-label="World"><button class="chip" type="button" data-world="" aria-pressed="true">All</button><button class="chip" type="button" data-world="dos" aria-pressed="false">DOS</button><button class="chip" type="button" data-world="linux" aria-pressed="false">Linux</button><button class="chip" type="button" data-world="win32" aria-pressed="false">Win32</button><button class="chip" type="button" data-world="pc" aria-pressed="false">PC</button><button class="chip" type="button" data-world="android" aria-pressed="false">Android</button></div>
+    <div class="chips" id="kinds" role="group" aria-label="Kind"></div>
+    <div class="chips"><button class="chip" type="button" id="soundOnly" aria-pressed="false">🔊 with sound</button></div>
     <span class="count" id="count"></span>
   </div>
   <section class="kept" id="kept" hidden>
@@ -294,10 +296,12 @@ try {
     const t = tagsOf(m).map((x) => x.toLowerCase());
     if (t.some((x) => /intro|demo/.test(x))) return 'Demoscene intros';
     if (t.includes('game') || /doom|quake|heretic|tyrian|jazz|abuse|freeciv|c-dogs/i.test(m.name)) return 'Games';
-    if (m.name.startsWith('docker/') || withComponents(m.layers).some((l) => l.docker || l.oasis) || t.some((x) => /node|npm|python|busybox|debian|bash|registry/.test(x))) return 'Systems and languages';
+    if (t.some((x) => /^(operating system|shell|language|programming|php|ruby)$/.test(x)) || m.name.startsWith('docker/') || withComponents(m.layers).some((l) => l.docker || l.oasis) || t.some((x) => /node|npm|python|busybox|debian|bash|registry/.test(x))) return 'Systems and languages';
     return 'Applications';
   };
   const SHELVES = ['Games', 'Demoscene intros', 'Applications', 'Systems and languages'];
+  // The world an image is shown under: an Android game's machine is Linux's, its system Android's.
+  const worldOf = (m) => (m.machine && m.machine.android ? 'android' : m.world);
   const recipes = new Map(), cards = new Map();
   for (const m of images) {
     const run = runLink(m), e = m.entry || {};
@@ -315,11 +319,11 @@ try {
         <details><summary>manifest — <a href="${esc(REPO + 'oasis/images/' + imagePath(m.name))}">${esc('oasis/images/' + imagePath(m.name))}</a></summary><pre>${esc(JSON.stringify(Object.fromEntries(Object.entries({ ...m, layers: m.base ? m.layers.slice(m.base.n) : m.layers }).filter(([k]) => k !== 'name' && k !== 'base')), null, 2))}</pre></details>`);
     const short = String(m.title).split(/ — |, | \(/)[0];
     const tags = (tagsOf(m).length ? tagsOf(m) : kinds).slice(0, 5);
-    cards.set(m.name, `<section class="image" id="${esc(m.name)}" data-world="${esc(m.world)}" data-sound="${m.sound ? 1 : ''}" data-text="${esc([m.name, m.title, m.author, m.year, m.world, ...tagsOf(m), ...kinds].join(' ').toLowerCase())}">
+    cards.set(m.name, `<section class="image" id="${esc(m.name)}" data-world="${esc(worldOf(m))}" data-sound="${m.sound ? 1 : ''}" data-text="${esc([m.name, m.title, m.author, m.year, worldOf(m), ...tagsOf(m), ...kinds].join(' ').toLowerCase())}">
       ${m.thumb ? `<img src="${esc(m.thumb)}" alt="" loading="lazy">` : `<div class="card-title"><b>${esc(short)}</b><span>${esc([m.author, m.year].filter(Boolean).join(', '))}</span></div>`}
       <div class="body">
         <div class="title">${esc(m.title)}</div>
-        <p class="by">${[m.author, m.year, m.world].filter(Boolean).map(esc).join(' · ')}${m.sound ? '<span class="snd">🔊 sound</span>' : ''}${kept.has(homeName(m)) ? ` <span class="badge home" data-home="${esc(homeName(m))}" title="what its programs wrote -- in its home directory, or on its PC's disks -- kept in this browser">your files · ${size(kept.get(homeName(m)))}</span>` : ''}</p>
+        <p class="by">${[m.author, m.year, worldOf(m)].filter(Boolean).map(esc).join(' · ')}${m.sound ? '<span class="snd">🔊 sound</span>' : ''}${kept.has(homeName(m)) ? ` <span class="badge home" data-home="${esc(homeName(m))}" title="what its programs wrote -- in its home directory, or on its PC's disks -- kept in this browser">your files · ${size(kept.get(homeName(m)))}</span>` : ''}</p>
         ${m.notes ? `<p class="notes">${esc(m.notes)}</p>` : '<p class="notes"></p>'}
         <div class="tags">${tags.map((k) => `<span class="tag">${esc(k)}</span>`).join('')}</div>
         <div class="actions">
@@ -333,8 +337,8 @@ try {
   list.innerHTML = SHELVES.map((sh) => { const ms = images.filter((m) => shelfOf(m) === sh); return ms.length ? `<div class="shelf" data-shelf="${esc(sh)}"><h3>${esc(sh)} <span class="count-sh"></span></h3><div class="grid">${ms.map((m) => cards.get(m.name)).join('')}</div></div>` : ''; }).join('');
   if (location.hash) { const h = decodeURIComponent(location.hash.slice(1)); document.getElementById(RENAMED[h] || h)?.scrollIntoView(); }   // an image renamed: an old link still finds it
   // THE WORLDS and THE FIGURES, from the manifests themselves.
-  const nWorld = (w) => images.filter((m) => m.world === w).length;
-  const WORLDS = [['dos', 'DOS', 'Games and demos on a DOS written in JavaScript, with its BIOS, XMS and DPMI.'], ['linux', 'Linux', 'Debian\'s packages, Docker Hub\'s images, BusyBox, X11 and SVGAlib: Linux system calls in JavaScript, no kernel.'], ['win32', 'Win32', 'The Win32 API in JavaScript: games and the demoscene\'s intros, their OpenGL and Direct3D on WebGL2.'], ['pc', 'PC', 'A real system booted from its own disk on MIRAGE\'s PC, FreeDOS first; the image\'s layers a second disk, D:.']];
+  const nWorld = (w) => images.filter((m) => worldOf(m) === w).length;
+  const WORLDS = [['dos', 'DOS', 'Games and demos on a DOS written in JavaScript, with its BIOS, XMS and DPMI.'], ['linux', 'Linux', 'Debian\'s packages, Docker Hub\'s images, BusyBox, X11 and SVGAlib: Linux system calls in JavaScript, no kernel.'], ['win32', 'Win32', 'The Win32 API in JavaScript: games and the demoscene\'s intros, their OpenGL and Direct3D on WebGL2.'], ['pc', 'PC', 'A real system, or a boot sector, started from its own disk on MIRAGE\'s PC; the image\'s layers a second disk, D:.'], ['android', 'Android', 'A game\'s own package with no Android: its Java made JavaScript, its x86 library on the Linux machine.']];
   document.getElementById('worlds').innerHTML = WORLDS.map(([w, n, d]) => `<button class="world" type="button" data-go="${w}"><b>${n} · ${nWorld(w)}</b><span>${d}</span></button>`).join('');
   const hosts = new Set(images.flatMap((m) => withComponents(m.layers).map((l) => l.deb || l.tar || l.zip || l.gz || l.file || l.busybox || '').filter((u) => /^https?:/.test(u)).map((u) => new URL(u).hostname)));
   if (images.some((m) => withComponents(m.layers).some((l) => l.docker))) hosts.add('hub.docker.com');
@@ -364,30 +368,36 @@ try {
     const b = ev.target.closest('[data-lic]'); if (b) openLic(byName.get(b.dataset.lic));
     const r = ev.target.closest('[data-recipe]'); if (r) openRecipe(byName.get(r.dataset.recipe));
   });
-  // THE FILTERS: a world, sound, and the words typed, all at once; an empty shelf hides.
+  // THE FILTERS: a world, a kind (a shelf), sound, and the words typed, all at once; an empty shelf hides.
   const chips = [...document.querySelectorAll('.chip[data-world]')], snd = document.getElementById('soundOnly'), q = document.getElementById('q'), count = document.getElementById('count');
-  // ?world=pc (or dos, linux, win32): the catalogue opened on one world, as MIRAGE's home page links it; the chip
+  // ?world=pc (or dos, linux, win32, android), ?kind=games: the catalogue opened on one world or shelf, as MIRAGE's home page links it; the chip
   // chosen later keeps the address in step, so the link shown is the shelf seen.
   const asked = new URLSearchParams(location.search).get('world') || '';
   let world = chips.some((c) => c.dataset.world === asked) ? asked : '';
-  const keepWorld = () => { const u = new URL(location.href); if (world) u.searchParams.set('world', world); else u.searchParams.delete('world'); history.replaceState(null, '', u); };
+  const slug = (sh) => sh.split(' ')[0].toLowerCase();                // games, demoscene, applications, systems
+  document.getElementById('kinds').innerHTML = ['', ...SHELVES].map((sh) => `<button class="chip" type="button" data-kind="${esc(sh)}" aria-pressed="false">${esc(sh || 'Every kind')}</button>`).join('');
+  const kinds = [...document.querySelectorAll('.chip[data-kind]')];
+  let kind = SHELVES.find((sh) => slug(sh) === new URLSearchParams(location.search).get('kind')) || '';
+  const keepWorld = () => { const u = new URL(location.href); for (const [k, v] of [['world', world], ['kind', kind && slug(kind)]]) if (v) u.searchParams.set(k, v); else u.searchParams.delete(k); history.replaceState(null, '', u); };
   const show = () => {
     const words = q.value.toLowerCase().split(/\s+/).filter(Boolean), sound = snd.getAttribute('aria-pressed') === 'true';
     let n = 0;
     for (const sh of list.querySelectorAll('.shelf')) {
       let k = 0;
-      for (const c of sh.querySelectorAll('.image')) { const on = (!world || c.dataset.world === world) && (!sound || c.dataset.sound) && words.every((w) => c.dataset.text.includes(w)); c.hidden = !on; k += on; }
+      for (const c of sh.querySelectorAll('.image')) { const on = (!kind || sh.dataset.shelf === kind) && (!world || c.dataset.world === world) && (!sound || c.dataset.sound) && words.every((w) => c.dataset.text.includes(w)); c.hidden = !on; k += on; }
       sh.hidden = !k; sh.querySelector('.count-sh').textContent = `· ${k}`; n += k;
     }
     count.textContent = `${n} of ${images.length} images`;
     chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.world === world)));
+    kinds.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.kind === kind)));
   };
   chips.forEach((c) => c.addEventListener('click', () => { world = c.dataset.world; keepWorld(); show(); }));
+  kinds.forEach((c) => c.addEventListener('click', () => { kind = c.dataset.kind; keepWorld(); show(); }));
   snd.addEventListener('click', () => { snd.setAttribute('aria-pressed', String(snd.getAttribute('aria-pressed') !== 'true')); show(); });
   q.addEventListener('input', show);
   document.getElementById('worlds').addEventListener('click', (ev) => { const b = ev.target.closest('[data-go]'); if (!b) return; world = b.dataset.go; keepWorld(); show(); document.getElementById('images').scrollIntoView({ behavior: 'smooth' }); });
   show();
-  if (world) document.getElementById('images').scrollIntoView();
+  if (world || kind) document.getElementById('images').scrollIntoView();
   // THE PICTURE beside the title: images with a picture, sound and a Run, one after another; a click runs the one shown.
   const reel = images.filter((m) => m.thumb && m.sound && runLink(m));
   if (reel.length) {
