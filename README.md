@@ -6,7 +6,7 @@
 
 **An OASIS image stores no program. It is a recipe of a few kilobytes: the world the program needs (DOS, Linux, Win32, Android, or a whole PC to boot), the machine, and layers fetched from where their authors published them: Debian's archive, idgames, Docker Hub, the demoscene's archives. The program runs as it was published, in a browser tab or in a terminal.**
 
-It is a Docker for the PC's software, from the DOS games of the 1990s to GIMP, OpenTTD, an Android game and today's Python, PHP and Node.js. The images are run by [MIRAGE](https://github.com/jfrelat-lab/mirage-x86), an x86 PC in plain JavaScript. C sources are compiled by [PRISM](https://github.com/jfrelat-lab/prism), a C compiler that runs in the page. No WebAssembly, no build step, no server beyond a static host and a small relay.
+It is a Docker for the PC's software, from the DOS games of the 1990s to GIMP, OpenTTD, an Android game and today's Python, PHP and Node.js. The images are run by [MIRAGE](https://github.com/jfrelat-lab/mirage-x86), an x86 PC in plain JavaScript. C and C++ sources are compiled by [PRISM](https://github.com/jfrelat-lab/prism), a C and C++ compiler that runs in the page. No WebAssembly, no build step, no server beyond a static host and a small relay.
 
 **Try it: [oasis-images.pages.dev](https://oasis-images.pages.dev)**: the images on shelves (games, the scene's intros, applications, systems and languages), filtered by world, kind, sound or a word, each one click away, and any official image of Docker Hub.
 
@@ -27,11 +27,11 @@ It is a Docker for the PC's software, from the DOS games of the 1990s to GIMP, O
 
 - **A recipe, not an archive.** A manifest names its layers: a Debian package, a tarball on idgames, a zip on scene.org, a Docker image, a C source. Each layer carries the integrity it must have. Nothing of the program is stored here.
 - **One image, two places.** `oasis run` starts it in a terminal or a window. The page builds the same tree itself, through a relay that reaches only the hosts images use, and keeps it in the browser's cache.
-- **Layers built once, like Docker's.** A `run` layer runs a command inside the image once, for example gcc 2.7.2 building DOOM from its 1997 source. A `prism` layer is a C program compiled by PRISM and published under its key, so a page fetches it instead of compiling it.
+- **Layers built once, like Docker's.** A `run` layer runs a command inside the image once, for example gcc 2.7.2 building DOOM from its 1997 source. A `prism` layer is a C or C++ program compiled by PRISM and published under its key, so a page fetches it instead of compiling it.
 - **Docker Hub's official images**, pulled from its registry with no Docker: `alpine` on MIRAGE's x86-64 CPU, `i386/alpine` on its i386 one.
 
 ```
- manifest ─▶ layers fetched from their publishers ─▶ a file tree ─▶ MIRAGE (x86) · PRISM (C) ─▶ your tab
+ manifest ─▶ layers fetched from their publishers ─▶ a file tree ─▶ MIRAGE (x86) · PRISM (C, C++) ─▶ your tab
             (checked against their integrity, cached)               (DOS, Linux, Win32, Android in JavaScript)
 ```
 
@@ -93,7 +93,7 @@ OASIS's files are laid over MIRAGE's ([tools/overlay.mjs](tools/overlay.mjs)): a
 | [oasis](https://github.com/jfrelat-lab/oasis) (this one) | the format, the `oasis` tool, the pages, the relay, the site |
 | [oasis-images](https://github.com/jfrelat-lab/oasis-images) | the manifests, their pictures and small files, the published index |
 | [mirage-x86](https://github.com/jfrelat-lab/mirage-x86) | the machine: x86 CPU, DOS, Linux and Win32 in JavaScript |
-| [prism](https://github.com/jfrelat-lab/prism) | the C compiler, and the environments its programs run on (SDL 2, X11, OpenGL) |
+| [prism](https://github.com/jfrelat-lab/prism) | the C and C++ compiler, and the environments its programs run on (SDL 2, X11, OpenGL) |
 
 ## How it is tested
 
